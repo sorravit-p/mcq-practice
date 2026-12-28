@@ -46,6 +46,7 @@ h1:focus,h2:focus{outline:none}
 .nav [aria-current]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
 .nav .set{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#11141d)}
 .nav .good{background:var(--goodbg);border-color:var(--good);color:var(--good)}.nav .bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+@media(max-width:600px){.nav{flex-wrap:nowrap;overflow-x:auto;margin:14px -20px;padding:4px 20px}.nav button{flex:none}}
 .stem{font-size:20px;margin:6px 0 20px}
 .katex{font-size:1.1em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.7em 0}
 img{max-width:100%;height:auto;background:#fff;border-radius:6px}

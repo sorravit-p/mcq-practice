@@ -54,4 +54,4 @@ LaTeX in `$...$`, `$$...$$`, `\(...\)` or `\[...\]` (KaTeX; no TikZ). `**bold**`
 and an empty line for a new paragraph. A dollar sign is `\$`. Pictures: `![what it shows](figure.png)`, relative to the paper file
 (PNG, JPEG, GIF, WebP, SVG). The converter puts them inside the quiz file. Describe what a student needs from the picture, without giving the answer.
 
-Examples: `examples/sample-calculus.py`, `examples/sample-matrices-th.py`.
+Examples: `examples/sample-calculus.py`, `examples/sample-matrices-th.py`, and `examples/sample-calculus-long-th.py` (20 items with figures, tables and pictures as options; figures from `make_figures.py`).

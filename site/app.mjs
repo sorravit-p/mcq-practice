@@ -199,6 +199,8 @@ function question(keepScroll = false) {
     ${exam || end ? "" : `<div class="row"><button class="main" id="check" disabled>${t.check}</button><button class="link" id="show">${a.tries.length ? t.show : t.dunno}</button></div>`}
     <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.title);
   $("#note").innerHTML = note;
+  const row = $(".nav"), here = $("[aria-current]", row);
+  row.scrollLeft = here.offsetLeft - row.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
   $("form").onsubmit = e => e.preventDefault();
   $("form").onchange = e => {
     picked = +e.target.value;

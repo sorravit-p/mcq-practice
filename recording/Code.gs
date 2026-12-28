@@ -14,6 +14,7 @@ function onOpen() {
 /** Run once from the editor: asks for permission and prepares the Sheet. */
 function setup() {
   logSheet();
+  settingsSheet();
   updateSummary();
 }
 
@@ -26,6 +27,30 @@ function logSheet() {
     sheet.setFrozenRows(1);
   }
   return sheet;
+}
+
+function settingsSheet() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = book.getSheetByName("Settings");
+  if (!sheet) {
+    sheet = book.insertSheet("Settings");
+    sheet.getRange(1, 1, 3, 2).setValues([["Count results from this date (empty: all results)", ""], ["Summary last updated", ""], ["Rows of the log counted", ""]]);
+    sheet.getRange("B1").setNumberFormat("yyyy-mm-dd").setBackground("#fff2cc")
+      .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setHelpText("Double-click and choose a date, or type it as 2027-01-15.").build());
+    sheet.getRange("B2").setNumberFormat("yyyy-mm-dd hh:mm");
+    sheet.setColumnWidth(1, 340);
+    sheet.setColumnWidth(2, 160);
+  }
+  return sheet;
+}
+
+/** The first day to count, or null for all results. A date that would silently hide everything is an error. */
+function firstDay(value, now) {
+  if (value === "" || value === null) return null;
+  if (Object.prototype.toString.call(value) !== "[object Date]" || isNaN(value)) throw new Error("Settings, B1 is not a date. Type it as 2027-01-15.");
+  if (value.getFullYear() > 2400) throw new Error("Settings, B1: use the year 2027, not 2570.");
+  if (value > now) throw new Error("Settings, B1 is in the future, so no result would be counted.");
+  return value;
 }
 
 /** Opening the web app link in a browser shows whether it works. */
@@ -66,7 +91,10 @@ function readResult(body) {
 }
 
 function updateSummary() {
-  const rows = logSheet().getDataRange().getValues().slice(1);
+  const settings = settingsSheet();
+  const from = firstDay(settings.getRange("B1").getValue(), new Date());
+  // "received" is Google's clock; the start time comes from the student's device and may be wrong.
+  const rows = logSheet().getDataRange().getValues().slice(1).filter(r => !from || r[0] >= from);
   const quizzes = {};
   rows.forEach(r => { quizzes[r[5]] = null; });
   Object.keys(quizzes).forEach(path => {
@@ -78,6 +106,8 @@ function updateSummary() {
   const out = summarise(rows, quizzes);
   write("Quizzes", out.quizzes);
   write("Questions", out.questions);
+  settings.getRange("B2").setValue(new Date());
+  settings.getRange("B3").setValue(rows.length);
 }
 
 function write(name, table) {
@@ -105,16 +135,17 @@ function summarise(rows, quizzes) {
   const middle = a => { if (!a.length) return ""; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const count = (list, f) => list.filter(f).length;
 
-  const top = [["quiz", "version", "browsers", "full attempts", "finished", "redos of missed questions", "median minutes (finished)", "average first score (finished first attempts)", "last used"]];
-  const low = [["quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers"]];
+  const top = [["course", "quiz", "version", "browsers", "full attempts", "finished", "redos of missed questions", "median minutes (finished)", "average first score (finished first attempts)", "last used"]];
+  const low = [["course", "quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers"]];
   Object.keys(groups).sort().forEach(g => {
     const all = groups[g], path = all[0][5], version = all[0][6];
+    const course = quizzes[path] ? quizzes[path].course : "";
     const full = all.filter(r => r[7] !== "redo"), done = full.filter(r => r[9] === true);
     const seen = {}, firsts = full.filter(r => !seen[r[2]] && (seen[r[2]] = true));
     const firstDone = firsts.filter(r => r[9] === true);
     const people = {}; all.forEach(r => { people[r[2]] = true; });
     const mean = firstDone.length ? firstDone.reduce((s, r) => s + r[11] / r[12], 0) / firstDone.length : null;
-    top.push([path, version, Object.keys(people).length, full.length, done.length, all.length - full.length,
+    top.push([course, path, version, Object.keys(people).length, full.length, done.length, all.length - full.length,
       done.length ? Math.round(middle(done.map(r => r[10])) / 6) / 10 : "", mean === null ? "" : Math.round(100 * mean) + "%", new Date(Math.max.apply(null, all.map(r => +new Date(r[1]))))]);
 
     const items = {}, order = [];
@@ -132,7 +163,7 @@ function summarise(rows, quizzes) {
       const wrong = Object.keys(chosen).map(Number).filter(k => k !== key).sort((a, b) => chosen[b] - chosen[a] || a - b)[0];
       const missed = list.filter(a => a[2].length && a[2][0] !== key);
       const option = item && wrong && item.options[wrong - 1];
-      low.push([path, version, id, item ? item.topic : "", list.length, pct(count(list, a => a[2][0] === key), list.length), pct(count(list, a => !a[2].length), list.length),
+      low.push([course, path, version, id, item ? item.topic : "", list.length, pct(count(list, a => a[2][0] === key), list.length), pct(count(list, a => !a[2].length), list.length),
         pct(count(missed, a => a[2].slice(1).indexOf(key) >= 0), missed.length),
         wrong ? name(wrong) + (option ? ": " + option.text.slice(0, 300) : "") : "", wrong ? pct(chosen[wrong], list.length) : "", option ? option.feedback.slice(0, 1000) : "",
         Object.keys(chosen).map(Number).sort((a, b) => a - b).map(k => name(k) + (k === key ? " (correct)" : "") + ": " + chosen[k]).join(", ")]);

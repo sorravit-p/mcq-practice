@@ -17,14 +17,16 @@ Quiz files opened from a device are never recorded.
 5. Open that link in a private window. It should say "Quiz recording works".
 6. Put the link in `site/config.mjs` and push to `main`.
 
-After a change to Code.gs: paste it again, then **Deploy → Manage deployments → pencil → Version: New version**. The link stays the same.
+After a change to Code.gs, paste it again and save. The menu uses the saved code at once. Only a change to how results are received (`doPost`)
+also needs **Deploy → Manage deployments → pencil → Version: New version**. The link stays the same.
 
 ## Read the results
 
 In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if the menu is missing).
 
+- **Settings:** a start date. Only results received from that day on are counted, for example for one semester. Empty counts everything.
 - **Quizzes:** how much each quiz is used.
-- **Questions:** from each browser's first full attempt only: how many were right at first, and the most common wrong answer with what it means.
+- **Questions:** from each browser's first full attempt only (since the start date): how many were right at first, and the most common wrong answer with what it means.
 - **Log:** every message received. One attempt can have several rows; the highest `seq` is the newest. Do not edit it.
 
 Practice results are a guide, not a measurement: students choose to take part, may guess or use notes, may use two devices,
