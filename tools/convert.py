@@ -10,7 +10,7 @@ import argparse, base64, hashlib, json, mimetypes, runpy, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from quizformat import FORMAT, IMAGE, SLUG, problems
+from quizformat import FORMAT, IMAGE, SLUG, coverage, problems
 
 TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"}
 
@@ -31,9 +31,16 @@ def embed(s, folder):
     return IMAGE.sub(one, s or "")
 
 
+def fingerprint(x, n):
+    return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:n]
+
+
 def convert(P, folder, course):
     if not isinstance(P, dict) or not isinstance(P.get("items"), list):
         sys.exit("ERROR: the file needs PAPER = {..., 'items': [...]}")
+    bank = bool(P.get("bank"))
+    if bank and (no_id := [str(it.get("n") or k) for k, it in enumerate(P["items"], 1) if not it.get("id")]):
+        sys.exit("ERROR: every item of a bank needs its own 'id' that never changes. Missing in item " + ", ".join(no_id))
     missing, items = [], []
     for it in P["items"]:
         n, opts, key, fb = it.get("n"), it.get("options") or [], it.get("key"), it.get("feedback") or []
@@ -53,8 +60,13 @@ def convert(P, folder, course):
                "options": [{"text": embed(o, folder), "correct": k == key, "feedback": embed(fb[k - 1], folder)}
                            for k, o in enumerate(opts, 1)],
                "solution": embed(it.get("solution"), folder)}
+        for f in ("difficulty", "minutes", "group"):
+            if it.get(f) is not None:
+                new[f] = it[f]
         if it.get("keep_order"):
             new["keep_order"] = True
+        # Results of an item stay comparable for as long as its question and options stay the same.
+        new["rev"] = fingerprint([new["stem"], [[o["text"], o["correct"]] for o in new["options"]]], 8)
         items.append(new)
     if missing:
         sys.exit("ERROR: these wrong options have no student feedback. Add a 'feedback' list to the item\n"
@@ -64,8 +76,12 @@ def convert(P, folder, course):
          "lang": P.get("lang") or "en", "labels": P.get("labels") or list("ABCDE"), "minutes": P.get("minutes"),
          "intro": "\n\n".join([header] if isinstance(header, str) else header),
          "shuffle_items": bool(P.get("shuffle_items")), "shuffle_options": bool(P.get("shuffled")), "items": items}
+    if bank:
+        q["bank"] = True
+    if P.get("topics"):
+        q["topics"] = list(P["topics"])
     # The revision changes with the content, so saved answers are never matched to a changed quiz.
-    q["revision"] = hashlib.sha256(json.dumps(q, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:10]
+    q["revision"] = fingerprint(q, 10)
     return q
 
 
@@ -84,6 +100,8 @@ def main():
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(q, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{a.out}: {len(q['items'])} items, revision {q['revision']}")
+    if q.get("topics"):
+        print("\n".join(coverage(q)))
     print("This file is public once pushed. It contains the answers and feedback, and no other lecturer notes.")
 
 

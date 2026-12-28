@@ -51,7 +51,8 @@ const store = {
 };
 let quiz = null, S = null, t = T.th, clock = 0, picked = null, visit = 0;
 
-const ui = () => store.get("lang") === "en" ? "en" : "th";
+// The interface is Thai. English is parked (ROADMAP.md): its texts in T.en and game.mjs are kept but no longer updated.
+const ui = () => "th";
 const $ = (sel, root = app) => root.querySelector(sel);
 const on = (sel, fn) => app.querySelectorAll(sel).forEach(e => e.addEventListener("click", () => fn(e)));
 function show(html, title, game = false) {
@@ -77,14 +78,13 @@ async function home(message = "") {
   try { const r = await fetch("catalogue.json", { cache: "no-cache" }); if (!r.ok) throw 0; list = await r.json(); } catch { failed = true; }
   if (mine !== visit) return;
   const u = T[lang], courses = [...new Set(list.map(q => q.course))];
-  show(`${Game.poster(0, "title", [1, 9, 4, 14], `<div class="hud"><span></span><button id="lang" lang="${lang === "en" ? "th" : "en"}">${u.other}</button></div><div class="words"><h1>${u.head}</h1><p>${u.sub}</p></div>`)}
+  show(`${Game.poster(0, "title", [1, 9, 4, 14], `<div class="words"><h1>${u.head}</h1><p>${u.sub}</p></div>`)}
   <div class="wrap end">${list.length ? courses.map((c, n) => `<h2>${esc(c)}</h2><div class="list">${list.filter(q => q.course === c).map((q, m) => {
     const last = store.get("last:" + q.path), z = n % 4;
     return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5 + m, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<em>${u.last} ${last.right}/${last.of}</em>` : ""}</span></a>`;
   }).join("")}</div>`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
   <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
   </div>`, "MCQ practice");
-  on("#lang", () => { store.set("lang", lang === "en" ? "th" : "en"); home(); });
 }
 /* #preview: the lecturer opens a quiz file before it is published. Students are not sent here. */
 function preview(message = "") {
@@ -130,7 +130,7 @@ function start(q, key) {
   const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
   const played = store.get("game:" + key), oldGame = played && played.revision === q.revision && !played.done ? played : null;
   const z = Game.zoneOf(q, q.items.length - 1);
-  show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? u.preview : u.home}</button><button id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div>`)}
+  show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? u.preview : u.home}</button></div>`)}
     <div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
     ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
@@ -141,7 +141,6 @@ function start(q, key) {
     ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
   if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
-  on("#lang", () => { store.set("lang", ui() === "en" ? "th" : "en"); start(q, key); });
   on("#resume", () => { S = old; question(); });
   on("#g", () => game()); on("#gg", () => game(oldGame));
   on("#p", () => begin("practice"));
@@ -204,7 +203,7 @@ function options(i, state) {
   const a = S.ans[i];
   return a.opts.map(k => {
     const [cls, tag, off, checked] = state(k);
-    return `<label class="opt ${cls}${off ? " lock" : ""}"><input type="radio" name="o" value="${k}"${off ? " disabled" : ""}${checked ? " checked" : ""}><i>${esc(label(i, k))}</i><div lang="${esc(quiz.lang)}">${render(quiz.items[i].options[k].text, true)}</div>${tag ? `<em class="tag">${tag}</em>` : ""}</label>`;
+    return `<label class="opt ${cls}${off ? " lock" : ""}"><input type="radio" name="o" value="${k}"${off ? " disabled" : ""}${checked ? " checked" : ""}><i>${esc(label(i, k))}</i><div lang="${esc(quiz.lang)}">${render(quiz.items[i].options[k].text, true)}</div>${tag ? `<em class="mark" role="img" aria-label="${tag}">${cls === "good" ? "✓" : "✗"}</em>` : ""}</label>`;
   }).join("");
 }
 function bar(extra) { return `<div class="bar"><div class="wrap"><button class="link" id="leave">${t.leave}</button><b>${esc(quiz.title)}</b>${extra}</div></div>`; }

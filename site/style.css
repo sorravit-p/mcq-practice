@@ -52,7 +52,7 @@ fieldset{border:0;margin:0;padding:0}
 .opt.lock{cursor:default;box-shadow:none}
 .opt.good{background:var(--goodbg);border-color:var(--good)}.opt.good>i{background:var(--good);color:var(--bg)}
 .opt.bad{background:var(--badbg);border-color:var(--bad)}.opt.bad>i{background:var(--bad);color:var(--bg)}
-.opt em.tag{grid-column:2;font:700 16px Mali,Sarabun}.good>.tag{color:var(--good)}.bad>.tag{color:var(--bad)}
+.opt.good,.opt.bad{grid-template-columns:36px minmax(0,1fr) auto}.mark{font:700 24px/1 system-ui,sans-serif}.good>.mark{color:var(--good)}.bad>.mark{color:var(--bad)}
 .note{padding:18px 20px;border-radius:18px;margin:18px 0;overflow-x:auto}.note:focus,#note:focus{outline:none}
 .note h3{font-size:21px;line-height:1.4;margin:0 0 4px}
 .note.pal{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center}.note.pal>svg{width:76px;max-height:100px}
