@@ -21,8 +21,8 @@ const rnd = seed => () => { seed = (seed * 16807 + 11) % 2147483647; return seed
 /* Monsters: every body is a polar curve r = 1 + a cos(nθ) + b sin(mθ), so no two questions look alike */
 const zone = i => TOPICS.indexOf(quiz.items[i].topic) % 4;
 const COAT = [["#ff6b6b", "#ff9f1c", "#f15bb5"], ["#ffe14d", "#7ae7c7", "#ff8f5a"], ["#b57bff", "#ff7a59", "#ff5d9e"], ["#c6f24e", "#ff85c0", "#5ce1e6"]], INK = "#2a1f4a";
-function monster(i, mood = "") {
-  const r = rnd(i * 7919 + 137), z = zone(i), coat = COAT[z][i % 3], n = 3 + (i * 5 + z) % 7, a = .06 + r() * .11, b = .05 + r() * .06, m = 2 + i % 2, ph = r() * 6;
+function monster(i, mood = "", z = zone(i)) {
+  const r = rnd(i * 7919 + 137), coat = COAT[z][i % 3], n = 3 + (i * 5 + z) % 7, a = .06 + r() * .11, b = .05 + r() * .06, m = 2 + i % 2, ph = r() * 6;
   const pts = Array.from({ length: 121 }, (_, k) => { const q = k * Math.PI / 60, R = 62 * (1 + a * Math.cos(n * q + ph) + b * Math.sin(m * q)); return `${(100 + R * Math.cos(q)).toFixed(1)},${(104 + R * .95 * Math.sin(q)).toFixed(1)}`; }).join(" ");
   const eyes = 1 + (i + z) % 3, size = [21, 15, 12][eyes - 1], xs = [[100], [80, 120], [70, 100, 130]][eyes - 1], happy = mood === "happy";
   const horn = [`<path d="M66 54Q46 30 58 12Q74 28 86 46M134 54Q154 30 142 12Q126 28 114 46" fill="#fff3d6"/>`, `<path d="M84 48Q78 24 64 16M116 48Q122 24 136 16" fill="none"/><circle cx="62" cy="14" r="8" fill="${COAT[z][(i + 1) % 3]}"/><circle cx="138" cy="14" r="8" fill="${COAT[z][(i + 1) % 3]}"/>`, `<path d="M74 52L82 22L94 42L102 12L110 42L122 22L128 52Z" fill="${COAT[z][(i + 1) % 3]}"/>`, `<path d="M52 66Q22 40 40 24Q66 30 74 52M148 66Q178 40 160 24Q134 30 126 52" fill="${coat}"/>`][(i + (i >> 2)) % 4];
@@ -154,8 +154,16 @@ document.addEventListener("keydown", e => {
 
 function use(q, l) { quiz = q; lang = l; t = W[l]; TOPICS = [...new Set(q.items.map(i => i.topic))]; }
 
-/** Small picture for the start page of a quiz. */
-export function art(q, l) { use(q, l); return monster(0) + monster(q.items.length - 1, "happy"); }
+/* Pictures for the other pages. z is one of four landscapes, each with its own monster colours. */
+export { HERO, monster };
+export const COLOUR = ["#8ce4ee", "#ffb08f", "#a6dc7c", "#8f88f0"];
+export const PAPER = `<svg viewBox="0 0 160 200" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M58 172v22H44M102 172v22h14M28 104Q8 112 12 140M132 104Q152 96 150 70" fill="none"/><path d="M28 16h80l24 24v134H28z" fill="#fff"/><path d="M108 16v24h24" fill="#cdbdff"/><circle cx="64" cy="66" r="10" fill="#fff"/><circle cx="96" cy="66" r="10" fill="#fff"/><circle cx="66" cy="68" r="4" fill="${INK}" stroke="none"/><circle cx="98" cy="68" r="4" fill="${INK}" stroke="none"/><path d="M72 88h16" fill="none"/>${[112, 134, 156].map((y, r) => [48, 69, 90, 111].map((x, c) => `<circle cx="${x}" cy="${y}" r="7" stroke-width="3.5" fill="${c === [1, 3, 0][r] ? INK : "#fff"}"/>`).join("")).join("")}</g></svg>`;
+export const zoneOf = (q, i) => { use(q, lang); return zone(i); };
+/** A landscape with the hero and monsters. inner: buttons and words on top. */
+export function poster(z, cls, monsters, inner) {
+  const half = Math.ceil(monsters.length / 2), one = (i, k) => `<div class="bob" style="animation-delay:-${k * .45}s">${monster(i, "", (z + k) % 4)}</div>`;
+  return `<header class="scene ${cls}" style="--sky:${SKY[z]}">${land(z)}${inner}<div class="crowd">${monsters.slice(0, half).map(one).join("")}<div class="heroic">${HERO}</div>${monsters.slice(half).map((i, k) => one(i, k + half)).join("")}</div></header>`;
+}
 
 /** ctx: app, quiz, lang, sound, setSound, show, create, save, done, exit (see app.mjs). saved: a game to go on with. */
 export function open(c, saved) {

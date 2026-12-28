@@ -1,0 +1,35 @@
+/* Shared by every page: fonts, colours, buttons, landscapes. */
+@font-face{font-family:Sarabun;font-weight:400;font-display:swap;src:url(vendor/sarabun/sarabun-latin-400-normal.woff2)}
+@font-face{font-family:Sarabun;font-weight:700;font-display:swap;src:url(vendor/sarabun/sarabun-latin-700-normal.woff2)}
+@font-face{font-family:Sarabun;font-weight:400;font-display:swap;src:url(vendor/sarabun/sarabun-thai-400-normal.woff2);unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:Sarabun;font-weight:700;font-display:swap;src:url(vendor/sarabun/sarabun-thai-700-normal.woff2);unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:Mali;font-weight:700;font-display:swap;src:url(vendor/mali/mali-latin-700-normal.woff2)}
+@font-face{font-family:Mali;font-weight:700;font-display:swap;src:url(vendor/mali/mali-thai-700-normal.woff2);unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#191630);--ink:light-dark(#2a1f4a,#f5f0ff);--soft:light-dark(#6a5f8c,#b9b0d8);--line:light-dark(#d9d0ee,#443c6b);--card:light-dark(#fff,#241f42);--pop:#ff5a5f;--sun:#ffd23f;--deep:#2a1f4a;--edge:light-dark(#2a1f4a,#7d6fc0);--good:light-dark(#0c7a4b,#6fe0a8);--goodbg:light-dark(#dcf7e8,#143a2c);--bad:light-dark(#b3261e,#ff9d94);--badbg:light-dark(#ffe6e0,#46201f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Sarabun,"Noto Sans Thai",sans-serif;overflow-x:clip}
+h1,h2,h3,button,.hand{font-family:Mali,Sarabun,sans-serif;font-weight:700}
+h1,h2,h3,p{margin:0}h1:focus,h2:focus{outline:none}
+button{font-size:18px;min-height:48px;padding:8px 22px;border:3px solid var(--deep);border-radius:16px;background:#fff;color:var(--deep);cursor:pointer;box-shadow:0 4px 0 var(--deep);transition:transform .08s,box-shadow .08s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 0 var(--deep)}button:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+button:disabled{opacity:.5;cursor:default}
+.go{background:var(--sun)}
+:focus-visible{outline:4px solid #21a9ff;outline-offset:3px}
+.scene{position:relative;overflow:hidden;height:clamp(230px,38vh,350px);background:var(--sky)}
+.scene>svg.land{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;z-index:4;inset:0 0 auto;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.hud button,.pill{min-height:44px;padding:4px 14px;font-size:16px;border-radius:14px}
+.bob{animation:bob 1.7s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes bob{50%{transform:scale(1.04,.94)}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.gone{display:none}}
+.katex{font-size:1.1em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.6em 0}
+img{max-width:100%;height:auto;background:#fff;border-radius:12px;display:block}
+.scroll{overflow-x:auto}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid var(--line);padding:5px 12px}
+.title{height:clamp(480px,74vh,680px)}
+.title .words{position:absolute;z-index:3;inset:70px 0 auto;padding:0 18px;text-align:center;color:var(--deep)}
+.title h1{font-size:clamp(38px,8.5vw,76px);line-height:1.15;color:#fff;-webkit-text-stroke:12px var(--deep);paint-order:stroke;stroke-linejoin:round;text-wrap:balance}
+.crowd{position:absolute;z-index:2;inset:auto 0 3%;display:flex;justify-content:center;align-items:flex-end;gap:1%;padding:0 2%}
+.crowd>div{flex:0 1 165px}.crowd>.heroic{flex-basis:125px}
+@media(max-width:560px){.title .crowd>div:first-child,.title .crowd>div:last-child{display:none}.crowd>div{flex-basis:32%}.crowd>.heroic{flex-basis:26%}}
+.nb{white-space:nowrap}
+.title .words p{display:inline-block;margin-top:16px;font-size:18px;max-width:560px;background:#fff;border:3px solid var(--deep);border-radius:16px;padding:8px 18px}

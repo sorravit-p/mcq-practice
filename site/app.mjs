@@ -10,7 +10,7 @@ const T = {
     badFile: "This is not a quiz file that this page can read.", noQuiz: "This quiz could not be loaded. Check the link or your connection.", home: "All quizzes",
     practice: "Practice", practiceSub: "Feedback after each question. Try again until you get it; your score counts first answers.",
     exam: "Exam", examSub: "No feedback until you submit the whole paper.", timed: n => `Stop after ${n} minutes`,
-    game: "Game: Mistake Monsters", gameSub: "Catch the monster behind each question. No timer, and missed ones come back.", startG: "Play", goG: "Continue the game",
+    game: "Game", gameSub: "Mistake Monsters: catch the monster behind each question. No timer, and missed ones come back.", startG: "Play", goG: "Continue the game",
     startP: "Start practice", startE: "Start exam", resume: "Continue where you stopped", instructions: "Instructions",
     store: "Your answers are saved only in this browser.", share: "Share my answers anonymously with the lecturer",
     shareSub: "This helps the lecturer see which topics need more teaching. Your answers, start time, time spent and a random code for this browser are sent. Your name, email and student ID are not. It does not affect your grade.", question: (i, n) => `Question ${i} of ${n}`,
@@ -29,7 +29,7 @@ const T = {
     badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
     practice: "โหมดฝึก", practiceSub: "ดูคำอธิบายหลังตอบแต่ละข้อ ลองใหม่ได้จนถูก คะแนนนับจากคำตอบแรก",
     exam: "โหมดสอบ", examSub: "ไม่แสดงเฉลยจนกว่าจะส่งข้อสอบทั้งชุด", timed: n => `หมดเวลาเมื่อครบ ${n} นาที`,
-    game: "โหมดเกม: ล่ามอนสเตอร์ตัวหลอก", gameSub: "จับมอนสเตอร์ที่ซ่อนอยู่ในแต่ละข้อ ไม่จับเวลา ตัวที่พลาดจะกลับมาใหม่", startG: "เล่นเกม", goG: "เล่นต่อจากที่ค้างไว้",
+    game: "โหมดเกม", gameSub: "ล่ามอนสเตอร์ตัวหลอก จับมอนสเตอร์ที่ซ่อนอยู่ในแต่ละข้อ ไม่จับเวลา ตัวที่พลาดจะกลับมาใหม่", startG: "เล่นเกม", goG: "เล่นต่อจากที่ค้างไว้",
     startP: "เริ่มฝึก", startE: "เริ่มสอบ", resume: "ทำต่อจากที่ค้างไว้", instructions: "คำชี้แจง",
     store: "คำตอบของคุณถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น", share: "ส่งคำตอบให้อาจารย์โดยไม่ระบุตัวตน",
     shareSub: "ข้อมูลนี้ช่วยให้อาจารย์รู้ว่าควรสอนเรื่องใดเพิ่ม ระบบจะส่งคำตอบ เวลาที่เริ่ม เวลาที่ใช้ และรหัสสุ่มของเบราว์เซอร์นี้ ไม่ส่งชื่อ อีเมล หรือรหัสนักศึกษา และไม่มีผลต่อเกรด", question: (i, n) => `ข้อ ${i} จาก ${n}`,
@@ -76,14 +76,12 @@ async function home(message = "") {
   let list = [], failed = false;
   try { const r = await fetch("catalogue.json", { cache: "no-cache" }); if (!r.ok) throw 0; list = await r.json(); } catch { failed = true; }
   if (mine !== visit) return;
-  const u = T[lang], on5 = [2, 4, 11, 13, 16, 22];
-  const courses = [...new Set(list.map(q => q.course))];
-  show(`<header class="band"><div class="wrap"><h1>${u.head}</h1><p>${u.sub}</p><button id="lang" lang="${lang === "en" ? "th" : "en"}">${u.other}</button>
-    <div class="sheet" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i class="${on5.includes(i) ? "on" : ""}"></i>`).join("")}</div></div></header>
-  <div class="wrap">${list.length ? courses.map(c => `<h2>${esc(c)}</h2>${list.filter(q => q.course === c).map(q => {
-    const last = store.get("last:" + q.path);
-    return `<a class="quiz" href="#${esc(q.path)}"><b>${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<span>${u.last}<br>${last.right}/${last.of}</span>` : ""}</a>`;
-  }).join("")}`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
+  const u = T[lang], courses = [...new Set(list.map(q => q.course))];
+  show(`${Game.poster(0, "title", [1, 9, 4, 14], `<div class="hud"><span></span><button id="lang" lang="${lang === "en" ? "th" : "en"}">${u.other}</button></div><div class="words"><h1>${u.head}</h1><p>${u.sub}</p></div>`)}
+  <div class="wrap end">${list.length ? courses.map((c, n) => `<h2>${esc(c)}</h2><div class="list">${list.filter(q => q.course === c).map((q, m) => {
+    const last = store.get("last:" + q.path), z = n % 4;
+    return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5 + m, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<em>${u.last} ${last.right}/${last.of}</em>` : ""}</span></a>`;
+  }).join("")}</div>`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
   <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
   </div>`, "MCQ practice");
   on("#lang", () => { store.set("lang", lang === "en" ? "th" : "en"); home(); });
@@ -93,7 +91,7 @@ function preview(message = "") {
   visit++;
   quiz = S = null;
   const u = T[ui()];
-  show(`<div class="wrap end"><div class="row"><button class="link" id="home">${u.home}</button></div><h1 tabindex="-1">${u.preview}</h1>
+  show(`${Game.poster(2, "strip", [3], `<div class="hud"><button id="home">${u.home}</button></div>`)}<div class="wrap end"><h1 tabindex="-1" style="margin-top:26px">${u.preview}</h1>
   <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, u.preview);
   on("#home", () => { location.hash = ""; });
   $("#file").onchange = e => openFile(e.target.files[0]);
@@ -131,13 +129,15 @@ function start(q, key) {
   const u = T[ui()], saved = store.get("run:" + key);
   const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
   const played = store.get("game:" + key), oldGame = played && played.revision === q.revision && !played.done ? played : null;
-  show(`<div class="wrap end"><div class="row" style="justify-content:space-between"><button class="link" id="home">${key.startsWith("file:") ? u.preview : u.home}</button><button class="link" id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div><p class="soft">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
+  const z = Game.zoneOf(q, q.items.length - 1);
+  show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? u.preview : u.home}</button><button id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div>`)}
+    <div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
     ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
-    <div class="modes"><section><h2>${u.practice}</h2><p>${u.practiceSub}</p><button class="${old ? "" : "main"}" id="p">${u.startP}</button></section>
-    <section><h2>${u.exam}</h2><p>${u.examSub}</p>${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button id="e">${u.startE}</button></section>
-    <section class="play"><div><h2>${u.game.replace(/: (.*)/, `: <span style="white-space:nowrap">$1</span>`)}</h2><p>${u.gameSub}</p><div class="row"><button id="g">${u.startG}</button>${oldGame ? `<button id="gg">${u.goG}</button>` : ""}</div></div><div class="art">${Game.art(q, ui())}</div></section></div>
+    <div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><div class="in"><h2>${u.practice}</h2><p>${u.practiceSub}</p><div class="do"><button class="${old ? "" : "main"}" id="p">${u.startP}</button></div></div></section>
+    <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><div class="in"><h2>${u.exam}</h2><p>${u.examSub}</p><div class="do">${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button class="${old ? "" : "main"}" id="e">${u.startE}</button></div></div></section>
+    <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}${Game.monster(5, "happy", 3)}</div><div class="in"><h2>${u.game}</h2><p>${u.gameSub}</p><div class="do">${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}<button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button></div></div></section></div>
     ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
   if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
@@ -221,7 +221,7 @@ function question(keepScroll = false) {
   let note = "";
   if (!exam && a.tries.length) {
     const ok = lastTry === key;
-    note = `<div class="note ${ok ? "good" : "bad"}"><h3>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h3><div lang="${esc(quiz.lang)}">${render(it.options[lastTry].feedback)}</div>${end ? "" : `<p class="soft">${t.tryAgain}</p>`}</div>`;
+    note = `<div class="note pal ${ok ? "good" : "bad"}">${ok ? Game.HERO : Game.monster(i, "", Game.zoneOf(quiz, i))}<div><h3>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h3><div lang="${esc(quiz.lang)}">${render(it.options[lastTry].feedback)}</div>${end ? "" : `<p class="soft" style="margin-top:8px">${t.tryAgain}</p>`}</div></div>`;
   }
   if (end) note += `<div class="note sol"><h3>${t.solution}</h3><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div>`;
   const nav = S.order.map((j, n) => {
@@ -230,7 +230,7 @@ function question(keepScroll = false) {
     return `<button class="${c}" data-n="${n}"${n === S.pos ? ' aria-current="step"' : ""} aria-label="${t.question(n + 1, S.order.length)}, ${say}">${n + 1}</button>`;
   }).join("");
   show(`${bar(S.deadline ? `<span class="clock" role="timer" aria-label="${t.time}"></span>` : `<button class="link" id="end">${exam ? t.submit : t.finish}</button>`)}
-    <div class="wrap end"><div class="nav">${nav}</div>
+    <div class="nav">${nav}</div><div class="wrap end">
     <p class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}</p>
     <form><fieldset><legend class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</legend>${opts}</fieldset></form>
     <div id="note" aria-live="polite"></div>
@@ -277,7 +277,7 @@ function finish(late = false) {
   if (!S.redo) store.set("last:" + quiz.key, { right, of });
   const later = exam ? 0 : S.order.filter(i => !firstRight(i) && solved(i)).length, missed = S.order.filter(i => !firstRight(i));
   const topics = [...new Set(S.order.map(i => quiz.items[i].topic).filter(Boolean))];
-  show(`${bar("")}<div class="wrap end"><h1 tabindex="-1" style="margin-top:32px">${S.redo ? t.redoResult : t.result}</h1>${late ? `<p class="err">${t.timeUp}</p>` : ""}
+  show(`${Game.poster(3, "strip", missed.length ? [6, 11] : [6, 11, 4, 9], `<div class="hud"><button id="leave">${t.home}</button></div>`)}<div class="wrap end"><h1 tabindex="-1" style="margin-top:26px">${S.redo ? t.redoResult : t.result}</h1>${late ? `<p class="err">${t.timeUp}</p>` : ""}
     <div class="score"><strong>${right}/${of}</strong><span>${exam ? t.correctN : t.firstTry} (${Math.round(100 * right / of)}%)</span></div>
     <p>${missed.length ? "" : t.all}${later ? t.later(later) : ""}</p>
     <div class="row">${missed.length ? `<button class="main" id="redo">${t.redo(missed.length)}</button>` : ""}<button id="again">${t.again}</button></div>
