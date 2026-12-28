@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Turn a lecturer paper file (math-mcq-studio, paper.py or .json) into a student quiz file.
+
+  python3 tools/convert.py ~/exams/paper.py --course "Calculus I" --out quizzes/calculus-1/derivatives.json
+
+Only fields named in this script are copied, so lecturer notes stay behind. The paper file is run as Python:
+convert only files that you or your own sessions wrote. See FORMAT.md.
+"""
+import argparse, base64, hashlib, json, mimetypes, runpy, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from quizformat import FORMAT, IMAGE, SLUG, problems
+
+TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"}
+
+
+def embed(s, folder):
+    """Put local pictures inside the text, so that a quiz is always one file."""
+    def one(m):
+        alt, src = m.groups()
+        if src.startswith("data:"):
+            return m[0]
+        p = folder / src
+        kind = mimetypes.guess_type(p.name)[0]
+        if not p.is_file() or kind not in TYPES:
+            sys.exit(f"ERROR: picture not found, or not PNG, JPEG, GIF, WebP or SVG: {p}")
+        if not alt.strip():
+            sys.exit(f"ERROR: picture {src} needs a description: ![what it shows]({src})")
+        return f"![{alt}](data:{kind};base64,{base64.b64encode(p.read_bytes()).decode()})"
+    return IMAGE.sub(one, s or "")
+
+
+def convert(P, folder, course):
+    if not isinstance(P, dict) or not isinstance(P.get("items"), list):
+        sys.exit("ERROR: the file needs PAPER = {..., 'items': [...]}")
+    missing, items = [], []
+    for it in P["items"]:
+        n, opts, key, fb = it.get("n"), it.get("options") or [], it.get("key"), it.get("feedback") or []
+        if not isinstance(key, int) or not 1 <= key <= len(opts):
+            sys.exit(f"ERROR: item {n}: key must be a whole number from 1 to {len(opts)}")
+        if len(fb) not in (0, len(opts)):
+            sys.exit(f"ERROR: item {n}: feedback has {len(fb)} texts for {len(opts)} options")
+        fb = list(fb) or [""] * len(opts)
+        for k in range(1, len(opts) + 1):
+            if k != key and not str(fb[k - 1] or "").strip():
+                why = "; ".join(str(e.get("error")) for e in it.get("errors") or [] if e.get("to") == k)
+                missing.append(f"  item {n}, option {k}: {opts[k - 1]}\n      lecturer note: {why or 'none'}")
+        stem = it.get("stem") or ""
+        if it.get("figure") and it["figure"] not in stem:
+            stem += f"\n\n![{it.get('figure_alt') or ''}]({it['figure']})"
+        new = {"id": str(it.get("id") or f"q{n}"), "topic": it.get("topic") or "", "stem": embed(stem, folder),
+               "options": [{"text": embed(o, folder), "correct": k == key, "feedback": embed(fb[k - 1], folder)}
+                           for k, o in enumerate(opts, 1)],
+               "solution": embed(it.get("solution"), folder)}
+        if it.get("keep_order"):
+            new["keep_order"] = True
+        items.append(new)
+    if missing:
+        sys.exit("ERROR: these wrong options have no student feedback. Add a 'feedback' list to the item\n"
+                 "(one text per option, written to the student):\n" + "\n".join(missing))
+    header = P.get("header") or []
+    q = {"format": FORMAT, "title": P.get("title") or "", "course": course or P.get("course") or "",
+         "lang": P.get("lang") or "en", "labels": P.get("labels") or list("ABCDE"), "minutes": P.get("minutes"),
+         "intro": "\n\n".join([header] if isinstance(header, str) else header),
+         "shuffle_items": bool(P.get("shuffle_items")), "shuffle_options": bool(P.get("shuffled")), "items": items}
+    # The revision changes with the content, so saved answers are never matched to a changed quiz.
+    q["revision"] = hashlib.sha256(json.dumps(q, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:10]
+    return q
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("paper", type=Path)
+    a.add_argument("--course", help="course name shown to students (else PAPER['course'])")
+    a.add_argument("--out", type=Path, required=True, help="quizzes/<course>/<name>.json")
+    a = a.parse_args()
+    if a.out.suffix != ".json" or not all(SLUG.fullmatch(x) for x in (a.out.stem, a.out.resolve().parent.name)):
+        sys.exit("ERROR: --out needs a folder and a .json name in lowercase letters, digits and hyphens")
+    P = json.loads(a.paper.read_text(encoding="utf-8")) if a.paper.suffix == ".json" else runpy.run_path(str(a.paper)).get("PAPER")
+    q = convert(P, a.paper.resolve().parent, a.course)
+    if bad := problems(q):
+        sys.exit("ERROR: no file written.\n" + "\n".join("  " + b for b in bad))
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    a.out.write_text(json.dumps(q, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{a.out}: {len(q['items'])} items, revision {q['revision']}")
+    print("This file is public once pushed. It contains the answers and feedback, and no other lecturer notes.")
+
+
+if __name__ == "__main__":
+    main()

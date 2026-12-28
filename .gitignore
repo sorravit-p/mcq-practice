@@ -1,0 +1,10 @@
+_site/
+__pycache__/
+# Lecturer material must never reach this public repository
+lecturer/
+paper*.py
+*.paper.py
+RECORD*.md
+items.csv
+*.xlsx
+*.csv

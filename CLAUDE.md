@@ -1,0 +1,5 @@
+- This repository is public. Commit only converted quiz files, never paper files, lecturer records, future exam items or student data.
+- To add a quiz, follow FORMAT.md. Generate quiz JSON with tools/convert.py; do not edit it by hand.
+- Before a commit, run `python3 tools/build_site.py`.
+- The page (`site/`) is plain JavaScript without a build step. Quiz text is untrusted: show it only through `render()` or `esc()`.
+- Saved progress uses the localStorage keys `mcqp:*`; keep old saved data loadable.

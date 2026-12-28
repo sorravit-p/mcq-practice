@@ -1,0 +1,240 @@
+import { render, esc } from "./render.mjs";
+
+const T = {
+  en: {
+    head: "Practise before the exam", sub: "Answer, see why an answer is wrong, and try again.", other: "ภาษาไทย",
+    none: "No quizzes have been added yet.", q: n => `${n} question${n === 1 ? "" : "s"}`, min: n => `about ${n} min`, last: "Last score",
+    open: "Open a quiz file", openSub: "Choose a .json quiz file, or drop it here. It stays on your device.",
+    badFile: "This is not a quiz file that this page can read.", noQuiz: "This quiz could not be loaded. Check the link or your connection.", home: "All quizzes",
+    practice: "Practice", practiceSub: "Feedback after each question. Try again until you get it; your score counts first answers.",
+    exam: "Exam", examSub: "No feedback until you submit the whole paper.", timed: n => `Stop after ${n} minutes`,
+    startP: "Start practice", startE: "Start exam", resume: "Continue where you stopped", instructions: "Instructions",
+    store: "Your answers are saved only in this browser.", question: (i, n) => `Question ${i} of ${n}`,
+    check: "Check answer", dunno: "I don't know", show: "Show solution", prev: "Previous", next: "Next", finish: "See results", submit: "Submit",
+    right: "Correct", wrong: "Not correct", solution: "Solution", tryAgain: "Choose another answer, or show the solution.",
+    yours: "Your answer", correct: "Correct answer", youRight: "Your answer: correct", triedTag: "Tried",
+    confirm: "Submit the exam?", finishQ: "See your results now?", left: n => n ? `${n} question${n === 1 ? " is" : "s are"} not answered. Unanswered questions score 0.` : "All questions are answered.",
+    back: "Go back", result: "Your result", redoResult: "Your result on the missed questions", firstTry: "correct on the first answer", correctN: "correct",
+    later: n => `${n} more solved after another try.`, timeUp: "Time is up. Your answers were submitted.", topics: "By topic", review: "Review",
+    blank: "Not answered", redo: n => `Redo the ${n} missed`, again: "Start again", all: "Every answer is correct.", leave: "Leave", time: "Time left", answered: "answered", noQ: "not answered"
+  },
+  th: {
+    head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", other: "English",
+    none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
+    open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
+    badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
+    practice: "โหมดฝึก", practiceSub: "ดูคำอธิบายหลังตอบแต่ละข้อ ลองใหม่ได้จนถูก คะแนนนับจากคำตอบแรก",
+    exam: "โหมดสอบ", examSub: "ไม่แสดงเฉลยจนกว่าจะส่งข้อสอบทั้งชุด", timed: n => `หมดเวลาเมื่อครบ ${n} นาที`,
+    startP: "เริ่มฝึก", startE: "เริ่มสอบ", resume: "ทำต่อจากที่ค้างไว้", instructions: "คำชี้แจง",
+    store: "คำตอบของคุณถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น", question: (i, n) => `ข้อ ${i} จาก ${n}`,
+    check: "ตรวจคำตอบ", dunno: "ไม่ทราบคำตอบ", show: "ดูเฉลย", prev: "ก่อนหน้า", next: "ถัดไป", finish: "ดูผล", submit: "ส่งข้อสอบ",
+    right: "ถูกต้อง", wrong: "ยังไม่ถูกต้อง", solution: "เฉลย", tryAgain: "เลือกคำตอบอื่น หรือดูเฉลย",
+    yours: "คำตอบของคุณ", correct: "คำตอบที่ถูก", youRight: "คำตอบของคุณ: ถูกต้อง", triedTag: "ลองแล้ว",
+    confirm: "ส่งข้อสอบหรือไม่", finishQ: "ดูผลตอนนี้หรือไม่", left: n => n ? `ยังไม่ได้ตอบ ${n} ข้อ ข้อที่ไม่ตอบได้ 0 คะแนน` : "ตอบครบทุกข้อแล้ว",
+    back: "กลับไปทำต่อ", result: "ผลของคุณ", redoResult: "ผลของข้อที่ทำใหม่", firstTry: "ถูกตั้งแต่คำตอบแรก", correctN: "ถูกต้อง",
+    later: n => `ทำถูกเพิ่มอีก ${n} ข้อเมื่อลองใหม่`, timeUp: "หมดเวลา ระบบส่งคำตอบของคุณแล้ว", topics: "คะแนนตามหัวข้อ", review: "ทบทวนรายข้อ",
+    blank: "ไม่ได้ตอบ", redo: n => `ทำใหม่เฉพาะ ${n} ข้อที่พลาด`, again: "เริ่มใหม่ทั้งชุด", all: "ตอบถูกทุกข้อ", leave: "ออก", time: "เวลาที่เหลือ", answered: "ตอบแล้ว", noQ: "ยังไม่ตอบ"
+  }
+};
+
+const app = document.getElementById("app");
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem("mcqp:" + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("mcqp:" + k, JSON.stringify(v)); } catch { /* private mode or full: carry on unsaved */ } },
+  del(k) { try { localStorage.removeItem("mcqp:" + k); } catch { /* as above */ } }
+};
+let quiz = null, S = null, t = T.en, clock = 0, picked = null, visit = 0;
+
+const $ = (sel, root = app) => root.querySelector(sel);
+const on = (sel, fn) => app.querySelectorAll(sel).forEach(e => e.addEventListener("click", () => fn(e)));
+function show(html, lang, title) {
+  clearInterval(clock);
+  t = T[lang] || T.en;
+  document.documentElement.lang = lang;
+  document.title = title;
+  app.innerHTML = html;
+}
+const focusHead = () => { const h = $("[tabindex='-1']"); if (h) h.focus({ preventScroll: true }); scrollTo(0, 0); };
+const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* Home */
+async function home(message = "") {
+  const mine = ++visit;
+  quiz = S = null;
+  const lang = store.get("lang") || (navigator.language.startsWith("th") ? "th" : "en");
+  let list = [], failed = false;
+  try { const r = await fetch("catalogue.json", { cache: "no-cache" }); if (!r.ok) throw 0; list = await r.json(); } catch { failed = true; }
+  if (mine !== visit) return;
+  const u = T[lang], on5 = [2, 4, 11, 13, 16, 22];
+  const courses = [...new Set(list.map(q => q.course))];
+  show(`<header class="band"><div class="wrap"><h1>${u.head}</h1><p>${u.sub}</p><button id="lang" lang="${lang === "en" ? "th" : "en"}">${u.other}</button>
+    <div class="sheet" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i class="${on5.includes(i) ? "on" : ""}"></i>`).join("")}</div></div></header>
+  <div class="wrap">${list.length ? courses.map(c => `<h2>${esc(c)}</h2>${list.filter(q => q.course === c).map(q => {
+    const last = store.get("last:" + q.path);
+    return `<a class="quiz" href="#${esc(q.path)}"><b>${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<span>${u.last}<br>${last.right}/${last.of}</span>` : ""}</a>`;
+  }).join("")}`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
+  <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, lang, "MCQ practice");
+  on("#lang", () => { store.set("lang", lang === "en" ? "th" : "en"); home(); });
+  $("#file").onchange = e => openFile(e.target.files[0]);
+  const drop = $(".drop");
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); openFile(e.dataTransfer.files[0]); };
+}
+const readable = q => q && q.format === "mcq-practice/1" && Array.isArray(q.labels) && Array.isArray(q.items) && q.items.length > 0 &&
+  q.items.every(i => i && typeof i.stem === "string" && Array.isArray(i.options) && i.options.length <= q.labels.length && i.options.filter(o => o && o.correct === true).length === 1);
+async function openFile(file) {
+  if (!file) return;
+  const mine = ++visit;
+  let q = null;
+  try { q = JSON.parse(await file.text()); } catch { /* reported below */ }
+  if (mine !== visit) return;
+  if (!readable(q)) return home("badFile");
+  start(q, "file:" + q.revision);
+}
+
+/* Start */
+async function route() {
+  const path = decodeURIComponent(location.hash.slice(1));
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(path)) return home();
+  const mine = ++visit;
+  let q = null;
+  try { const r = await fetch(`quizzes/${path}.json`, { cache: "no-cache" }); if (r.ok) q = await r.json(); } catch { /* reported below */ }
+  if (mine !== visit) return;
+  readable(q) ? start(q, path) : home("noQuiz");
+}
+function start(q, key) {
+  quiz = q; quiz.key = key; S = null;
+  const u = T[q.lang] || T.en, saved = store.get("run:" + key);
+  const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
+  show(`<div class="wrap end"><p style="margin-top:24px"><button class="link" id="home">${u.home}</button></p><p class="soft">${esc(q.course)}</p><h1 tabindex="-1">${esc(q.title)}</h1>
+    <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
+    ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3>${render(q.intro)}</div>` : ""}
+    ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
+    <div class="modes"><section><h2>${u.practice}</h2><p>${u.practiceSub}</p><button class="${old ? "" : "main"}" id="p">${u.startP}</button></section>
+    <section><h2>${u.exam}</h2><p>${u.examSub}</p>${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button id="e">${u.startE}</button></section></div>
+    <p class="soft">${u.store}</p></div>`, q.lang, q.title);
+  on("#home", leave);
+  on("#resume", () => { S = old; question(); });
+  on("#p", () => begin("practice"));
+  on("#e", () => begin("exam", undefined, $("#timed")?.checked));
+  focusHead();
+}
+function leave() { if (location.hash) location.hash = ""; else home(); }
+function begin(mode, only, timed) {
+  const all = only || quiz.items.map((_, i) => i);
+  S = {
+    revision: quiz.revision, mode, redo: !!only, order: quiz.shuffle_items ? shuffled(all) : all, pos: 0, started: Date.now(),
+    deadline: timed ? Date.now() + quiz.minutes * 60000 : null, done: false,
+    ans: Object.fromEntries(all.map(i => {
+      const o = quiz.items[i].options.map((_, k) => k);
+      return [i, { opts: quiz.shuffle_options && !quiz.items[i].keep_order ? shuffled(o) : o, tries: [], shown: false }];
+    }))
+  };
+  save(); question();
+}
+const save = () => store.set("run:" + quiz.key, S);
+
+/* Questions. tries holds option numbers in the order chosen; an exam keeps only the current choice. */
+const keyOf = i => quiz.items[i].options.findIndex(o => o.correct);
+const solved = i => S.ans[i].tries.includes(keyOf(i));
+const firstRight = i => S.ans[i].tries[0] === keyOf(i);
+const closed = i => solved(i) || S.ans[i].shown;
+const label = (i, k) => quiz.labels[S.ans[i].opts.indexOf(k)];
+
+function options(i, state) {
+  const a = S.ans[i];
+  return a.opts.map(k => {
+    const [cls, tag, off, checked] = state(k);
+    return `<label class="opt ${cls}${off ? " lock" : ""}"><input type="radio" name="o" value="${k}"${off ? " disabled" : ""}${checked ? " checked" : ""}><i>${esc(label(i, k))}</i><div>${render(quiz.items[i].options[k].text, true)}</div>${tag ? `<em class="tag">${tag}</em>` : ""}</label>`;
+  }).join("");
+}
+function bar(extra) { return `<div class="bar"><div class="wrap"><button class="link" id="leave">${t.leave}</button><b>${esc(quiz.title)}</b>${extra}</div></div>`; }
+
+function question(keepScroll = false) {
+  t = T[quiz.lang] || T.en;
+  if (S.deadline && Date.now() >= S.deadline) return finish(true);
+  const i = S.order[S.pos], it = quiz.items[i], a = S.ans[i], exam = S.mode === "exam", key = keyOf(i), last = S.pos === S.order.length - 1;
+  const lastTry = a.tries.at(-1), end = !exam && closed(i);
+  picked = null;
+  const opts = options(i, k => exam ? ["", "", false, k === a.tries[0]]
+    : k === key && end ? ["good", t.correct, true, false] : a.tries.includes(k) ? ["bad", t.triedTag, true, false] : ["", "", end, false]);
+  let note = "";
+  if (!exam && a.tries.length) {
+    const ok = lastTry === key;
+    note = `<div class="note ${ok ? "good" : "bad"}"><h3>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h3>${render(it.options[lastTry].feedback)}${end ? "" : `<p class="soft">${t.tryAgain}</p>`}</div>`;
+  }
+  if (end) note += `<div class="note sol"><h3>${t.solution}</h3>${render(it.solution)}</div>`;
+  const nav = S.order.map((j, n) => {
+    const b = S.ans[j], c = exam ? (b.tries.length ? "set" : "") : !closed(j) ? "" : firstRight(j) ? "good" : "bad";
+    const say = c === "good" ? t.right : c === "bad" ? t.wrong : c ? t.answered : t.noQ;
+    return `<button class="${c}" data-n="${n}"${n === S.pos ? ' aria-current="step"' : ""} aria-label="${t.question(n + 1, S.order.length)}, ${say}">${n + 1}</button>`;
+  }).join("");
+  show(`${bar(S.deadline ? `<span class="clock" role="timer" aria-label="${t.time}"></span>` : `<button class="link" id="end">${exam ? t.submit : t.finish}</button>`)}
+    <div class="wrap end"><div class="nav">${nav}</div>
+    <p class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}</p>
+    <form><fieldset><legend class="stem">${render(it.stem)}</legend>${opts}</fieldset></form>
+    <div id="note" aria-live="polite"></div>
+    ${exam || end ? "" : `<div class="row"><button class="main" id="check" disabled>${t.check}</button><button class="link" id="show">${a.tries.length ? t.show : t.dunno}</button></div>`}
+    <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.lang, quiz.title);
+  $("#note").innerHTML = note;
+  $("form").onsubmit = e => e.preventDefault();
+  $("form").onchange = e => {
+    picked = +e.target.value;
+    if (exam) { a.tries = [picked]; save(); $(`.nav [data-n="${S.pos}"]`).classList.add("set"); } else $("#check").disabled = false;
+  };
+  on("#check", () => { a.tries.push(picked); save(); question(true); });
+  on("#show", () => { a.shown = true; save(); question(true); });
+  on("#leave", () => start(quiz, quiz.key));
+  on("#prev", () => go(S.pos - 1)); on("#next", () => go(S.pos + 1)); on(".nav button", b => go(+b.dataset.n));
+  on("#end", ask); on("#fin", ask);
+  if (S.deadline) { tick(); clock = setInterval(tick, 500); }
+  if (keepScroll) { const n = $("#note"); n.tabIndex = -1; n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" }); } else focusHead();
+}
+function go(n) { S.pos = n; save(); question(); }
+function tick() {
+  const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)), c = $(".clock");
+  if (!s) return finish(true);
+  c.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  c.classList.toggle("low", s < 60);
+}
+function ask() {
+  const exam = S.mode === "exam", left = S.order.filter(i => exam ? !S.ans[i].tries.length : !closed(i) && !S.ans[i].tries.length).length;
+  if (!exam && !left) return finish();
+  const d = document.createElement("dialog");
+  d.innerHTML = `<h2 style="margin-top:0">${exam ? t.confirm : t.finishQ}</h2><p>${t.left(left)}</p><div class="row" style="margin-bottom:0"><button class="main" value="y">${exam ? t.submit : t.finish}</button><button value="n">${t.back}</button></div>`;
+  app.append(d);
+  d.querySelectorAll("button").forEach(b => b.onclick = () => { d.close(); if (b.value === "y") finish(); });
+  d.onclose = () => d.remove();
+  d.showModal();
+}
+
+/* Results */
+function finish(late = false) {
+  S.done = true; S.finished = Date.now(); save();
+  const right = S.order.filter(firstRight).length, of = S.order.length, exam = S.mode === "exam";
+  if (!S.redo) store.set("last:" + quiz.key, { right, of });
+  const later = exam ? 0 : S.order.filter(i => !firstRight(i) && solved(i)).length, missed = S.order.filter(i => !firstRight(i));
+  const topics = [...new Set(S.order.map(i => quiz.items[i].topic).filter(Boolean))];
+  show(`${bar("")}<div class="wrap end"><h1 tabindex="-1" style="margin-top:32px">${S.redo ? t.redoResult : t.result}</h1>${late ? `<p class="err">${t.timeUp}</p>` : ""}
+    <div class="score"><strong>${right}/${of}</strong><span>${exam ? t.correctN : t.firstTry} (${Math.round(100 * right / of)}%)</span></div>
+    <p>${missed.length ? "" : t.all}${later ? t.later(later) : ""}</p>
+    <div class="row">${missed.length ? `<button class="main" id="redo">${t.redo(missed.length)}</button>` : ""}<button id="again">${t.again}</button></div>
+    ${topics.length ? `<h2>${t.topics}</h2>${topics.map(x => {
+      const g = S.order.filter(i => quiz.items[i].topic === x), r = g.filter(firstRight).length;
+      return `<div class="topic"><span>${esc(x)}</span><b>${r}/${g.length}</b><div><i style="width:${100 * r / g.length}%"></i></div></div>`;
+    }).join("")}` : ""}
+    <h2>${t.review}</h2>${S.order.map((i, n) => {
+      const it = quiz.items[i], a = S.ans[i], first = a.tries[0], key = keyOf(i), ok = first === key;
+      return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, of)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
+        <div class="stem">${render(it.stem)}</div>${options(i, k => k === key ? ["good", ok ? t.youRight : t.correct, true, false] : k === first ? ["bad", t.yours, true, false] : ["", "", true, false]).replaceAll('name="o"', `name="r${n}"`)}
+        ${!ok && first !== undefined ? `<div class="note bad">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h3>${t.solution}</h3>${render(it.solution)}</div></details>`;
+    }).join("")}</div>`, quiz.lang, quiz.title);
+  on("#leave", leave);
+  on("#again", () => start(quiz, quiz.key));
+  on("#redo", () => begin("practice", missed));
+  focusHead();
+}
+
+addEventListener("hashchange", route);
+route();
