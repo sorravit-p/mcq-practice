@@ -1,6 +1,6 @@
 # MCQ practice
 
-A website where students practise multiple-choice questions, with feedback on each wrong answer, a score, a review and a retry of missed questions.
+A website where students practise multiple-choice questions, with feedback on each wrong answer, a score, a review and a retry of missed questions. It has three modes: practice, exam and a game.
 
 - **Add a quiz:** see [FORMAT.md](FORMAT.md). A finished quiz file can also be uploaded on GitHub into `quizzes/<course>/`.
 - **Remove a quiz:** delete its file. It stays visible in the repository's history.
@@ -11,4 +11,4 @@ Answers are saved in the student's browser. If recording is set up, they are als
 
 `site/` the page · `quizzes/` quiz files · `tools/` converter and checks · `recording/` results in a Google Sheet · `examples/` sample papers
 
-Includes [KaTeX](https://katex.org) (MIT) and the Sarabun font (OFL); licences are in `site/vendor/`.
+Includes [KaTeX](https://katex.org) (MIT) and the Sarabun and Mali fonts (OFL); licences are in `site/vendor/`.

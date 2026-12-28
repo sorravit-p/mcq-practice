@@ -28,6 +28,7 @@ export function send(quiz, S) {
   const answers = S.order.filter(i => S.ans[i].tries.length || S.ans[i].shown).map(i => {
     const it = quiz.items[i], a = S.ans[i];
     // Options are numbered from 1 in the order of the quiz file, also when they were shuffled on screen.
+    // 0 stands for "I don't know" in game mode, where the question comes back later.
     return [it.id, it.options.findIndex(o => o.correct) + 1, a.tries.map(k => k + 1), a.shown ? 1 : 0];
   });
   if (!answers.length && !S.done) return;

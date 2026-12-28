@@ -1,0 +1,169 @@
+// Game mode: every question is a monster, and every wrong option is one of its tricks.
+// First answers count as in practice. A missed monster returns two questions later. No timer and no game over.
+import { render, esc } from "./render.mjs";
+
+const W = {
+  th: { name: "ล่ามอนสเตอร์ตัวหลอก", rule: "มอนสเตอร์แต่ละตัวซ่อนความเข้าใจผิดไว้ ตอบให้ถูกเพื่อจับมันลงสมุดสติกเกอร์ ถ้าพลาด มันจะหนีไปแล้วกลับมาใหม่", short: "ล่าสั้น 5 ตัว", all: n => `ล่าทั้งหมด ${n} ตัว`, note: "ไม่จับเวลา ไม่มีแพ้ สติกเกอร์ทองได้จากการตอบถูกครั้งแรก",
+    quit: "เลิกล่า", back: "กลับมาแล้ว!", help: "ไม่ทราบ ขอดูเฉลย", eraser: n => `ใช้ยางลบ (${n})`, gold: "จับได้แล้ว! สติกเกอร์ทอง", silver: "จับได้แล้ว! สติกเกอร์เงิน", ran: n => `${n}หลอกคุณสำเร็จ แล้วหนีไป`, trick: "กลลวงของมัน", again: "มันจะกลับมาอีกครั้ง คราวนี้คุณรู้ทันแล้ว", helped: n => `${n}แอบหนีไประหว่างที่คุณดูเฉลย`, sol: "วิธีทำ", seeSol: "ดูวิธีทำ", next: "ไปต่อ", end: "เปิดสมุดสติกเกอร์", won: "ได้ยางลบ 1 ก้อน! ใช้ลบตัวเลือกผิดเมื่อมอนสเตอร์กลับมา", streak: "จับทองติดกัน", album: "สมุดสติกเกอร์ของคุณ", first: "จับได้ตั้งแต่ครั้งแรก", tricks: "กลลวงที่หลอกคุณได้", none: "ไม่มีตัวไหนหลอกคุณได้เลย", more: "ล่าอีกรอบ", home: "กลับไปหน้าข้อสอบ", leave: "กลับ", g: "ทอง", s: "เงิน", sound: "เสียง", on: "เปิด", off: "ปิด", tries: n => `พลาด ${n} ครั้ง`, caught: "จับแล้ว", wait: "ยังไม่จับ" },
+  en: { name: "Mistake Monsters", rule: "Every monster hides a common mistake. Answer correctly to catch it in your sticker book. If it fools you, it runs away and comes back.", short: "Quick hunt: 5", all: n => `Hunt all ${n}`, note: "No timer and no game over. Gold stickers are for first answers.",
+    quit: "Stop", back: "It's back!", help: "I don't know, show me", eraser: n => `Use eraser (${n})`, gold: "Caught! Gold sticker", silver: "Caught! Silver sticker", ran: n => `${n} fooled you and ran away`, trick: "Its trick", again: "It will come back. This time you know its trick.", helped: n => `${n} sneaked away while you were looking`, sol: "Solution", seeSol: "See the solution", next: "Go on", end: "Open the sticker book", won: "You got an eraser! Use it to remove a wrong option when a monster returns.", streak: "Gold in a row", album: "Your sticker book", first: "caught on the first answer", tricks: "Tricks that fooled you", none: "No monster fooled you.", more: "Hunt again", home: "Back to the quiz", leave: "Back", g: "gold", s: "silver", sound: "Sound", on: "on", off: "off", tries: n => `missed ${n}×`, caught: "caught", wait: "not caught yet" }
+};
+const NAMES = {
+  th: "ฟูฟู ตุ้มตุ้ม จ๊ะเอ๋ งุบงิบ ป๋องแป๋ง กุกกัก ดุ๊กดิ๊ก หงุงหงิง โบ๋เบ๋ ยุกยิก ปุ๊กลุก ขยุกขยิก อุ๊บอิ๊บ จุ๋มจิ๋ม งัวเงีย ตุ๊บตั๊บ มุบมิบ ฟุ้งฟิ้ง กระดึ๊บ ลั้ลลา แป๋วแหวว ปุกปุย ก๊องแก๊ง บุ๋มบิ๋ม".split(" "),
+  en: "Fuzzle Wobble Peekaboo Mumble Pompom Bonk Jiggle Whimper Blip Fidget Tubby Squiggle Hiccup Nibbles Snooze Thud Whisper Twinkle Inchy Lala Doodle Fluff Clank Dimple".split(" ")
+};
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+let ctx, app, quiz, TOPICS = [], lang = "th", sound = false, G = null, t = W.th, busy = false, turn = 0;
+const on = (s, f) => app.querySelectorAll(s).forEach(e => e.addEventListener("click", () => busy || f(e)));
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = seed => () => { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
+
+/* Monsters: every body is a polar curve r = 1 + a cos(nθ) + b sin(mθ), so no two questions look alike */
+const zone = i => TOPICS.indexOf(quiz.items[i].topic) % 4;
+const COAT = [["#ff6b6b", "#ff9f1c", "#f15bb5"], ["#ffe14d", "#7ae7c7", "#ff8f5a"], ["#b57bff", "#ff7a59", "#ff5d9e"], ["#c6f24e", "#ff85c0", "#5ce1e6"]], INK = "#2a1f4a";
+function monster(i, mood = "") {
+  const r = rnd(i * 7919 + 137), z = zone(i), coat = COAT[z][i % 3], n = 3 + (i * 5 + z) % 7, a = .06 + r() * .11, b = .05 + r() * .06, m = 2 + i % 2, ph = r() * 6;
+  const pts = Array.from({ length: 121 }, (_, k) => { const q = k * Math.PI / 60, R = 62 * (1 + a * Math.cos(n * q + ph) + b * Math.sin(m * q)); return `${(100 + R * Math.cos(q)).toFixed(1)},${(104 + R * .95 * Math.sin(q)).toFixed(1)}`; }).join(" ");
+  const eyes = 1 + (i + z) % 3, size = [21, 15, 12][eyes - 1], xs = [[100], [80, 120], [70, 100, 130]][eyes - 1], happy = mood === "happy";
+  const horn = [`<path d="M66 54Q46 30 58 12Q74 28 86 46M134 54Q154 30 142 12Q126 28 114 46" fill="#fff3d6"/>`, `<path d="M84 48Q78 24 64 16M116 48Q122 24 136 16" fill="none"/><circle cx="62" cy="14" r="8" fill="${COAT[z][(i + 1) % 3]}"/><circle cx="138" cy="14" r="8" fill="${COAT[z][(i + 1) % 3]}"/>`, `<path d="M74 52L82 22L94 42L102 12L110 42L122 22L128 52Z" fill="${COAT[z][(i + 1) % 3]}"/>`, `<path d="M52 66Q22 40 40 24Q66 30 74 52M148 66Q178 40 160 24Q134 30 126 52" fill="${coat}"/>`][(i + (i >> 2)) % 4];
+  const mouth = happy ? `<path d="M76 124Q100 158 124 124Z" fill="#7a1f3d"/><path d="M58 122h1M141 122h1" stroke="#ff5a8a" stroke-width="13"/>` : [`<path d="M74 124Q100 160 126 124Z" fill="#7a1f3d"/><path d="M84 125v9h10v-8M108 126v8h9v-9" fill="#fff" stroke-width="3"/>`, `<path d="M80 128Q100 146 120 128" fill="none"/><path d="M108 135v10h9v-13" fill="#fff" stroke-width="3"/>`, `<ellipse cx="100" cy="133" rx="13" ry="11" fill="#7a1f3d"/>`, `<path d="M72 126l9 10 9-10 10 10 9-10 10 10 9-10" fill="none"/>`][(i * 3 + z) % 4];
+  const spots = Array.from({ length: 4 }, () => { const q = r() * 6.28, d = 30 + r() * 16; return `<circle cx="${(100 + d * Math.cos(q)).toFixed(0)}" cy="${(108 + d * Math.sin(q)).toFixed(0)}" r="${(4 + r() * 5).toFixed(0)}" fill="#fff" opacity=".35" stroke="none"/>`; }).join("");
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M76 158v28h-14M124 158v28h14" fill="none"/>${horn}<path d="M40 112Q18 112 14 84M160 112Q182 112 186 84" fill="none"/><polygon points="${pts}" fill="${coat}"/>${spots}${xs.map((x, k) => { const y = eyes === 3 && k === 1 ? 88 : 96; return happy ? `<path d="M${x - size * .7} ${y + 5}Q${x} ${y - size} ${x + size * .7} ${y + 5}" fill="none"/>` : `<circle cx="${x}" cy="${y}" r="${size}" fill="#fff"/><circle cx="${x - size * .3}" cy="${y + 2}" r="${size * .42}" fill="${INK}" stroke="none"/>`; }).join("")}${mouth}</g></svg>`;
+}
+const HERO = `<svg viewBox="0 0 150 230" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M44 96Q6 130 14 190Q34 176 52 178" fill="#ff5a5f"/><path d="M60 196v26H46M90 196v26h14" fill="none"/><path d="M48 62h54v138H48z" fill="#ffd23f"/><path d="M66 62v138M84 62v138" stroke="#e0a800" stroke-width="3"/><path d="M48 62L75 10L102 62Q93 54 84 62Q75 54 66 62Q57 54 48 62Z" fill="#ffe9c2"/><path d="M67 26L75 10L83 26Z" fill="${INK}"/><path d="M48 176h54v12H48z" fill="#c9d3e6"/><path d="M48 188h54v8q0 8-8 8H56q-8 0-8-8z" fill="#ff9fb5"/><path d="M102 116Q128 112 134 84" fill="none"/><circle cx="135" cy="80" r="8" fill="#ffd23f"/><circle cx="64" cy="98" r="10" fill="#fff"/><circle cx="89" cy="98" r="10" fill="#fff"/><circle cx="67" cy="99" r="4" fill="${INK}" stroke="none"/><circle cx="92" cy="99" r="4" fill="${INK}" stroke="none"/><path d="M66 122Q78 136 90 120" fill="none"/></g></svg>`;
+const ERASER = `<svg viewBox="0 0 60 40" aria-hidden="true"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M16 5h38L42 35H4z" fill="#ff9fb5"/><path d="M34 5h20L42 35H22z" fill="#5aa9ff"/></g></svg>`, FLAME = `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3Q36 18 35 31Q34 45 20 45Q6 45 5 31Q5 22 13 16Q14 24 19 24Q24 16 20 3Z" fill="#ff7a1a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+
+/* One landscape per topic. Hills are sine curves; the last one is a Riemann sum. */
+const SKY = ["#8ce4ee", "#ffb08f", "#bfe6ff", "#2f2a86"];
+const hill = (y, amp, f, p, c) => `<path d="M0 400L0 ${y}${Array.from({ length: 61 }, (_, k) => `L${k * 20} ${(y - amp * Math.sin(k * f + p)).toFixed(0)}`).join("")}L1200 400Z" fill="${c}"/>`;
+function land(z) {
+  const cloud = (x, y, s, c = "#fff") => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="0" r="22"/><circle cx="28" cy="-12" r="28"/><circle cx="60" cy="0" r="22"/><rect x="0" y="0" width="60" height="22"/></g>`;
+  const inner = [
+    () => `<circle cx="930" cy="90" r="46" fill="#ffd23f"/>${cloud(180, 100, 1.1)}${cloud(620, 66, .8)}<rect y="220" width="1200" height="180" fill="#2ba9bf"/><path d="M0 252h1200M0 284h1200" stroke="#8ce4ee" stroke-width="4" stroke-dasharray="46 60"/><path d="M430 222Q500 150 590 222Z" fill="#4c9b6a"/><path d="M505 184q-6-40 6-66" stroke="#7a4b2a" stroke-width="8" fill="none"/><path d="M511 118q-34-18-52 8q30-10 52-8q34-20 56 6q-30-10-56-6q-6-30 16-40q-4 24-16 40" fill="#2f8f5b"/>${hill(330, 14, .16, 0, "#f7cf7a")}${hill(366, 8, .22, 2, "#eab54f")}`,
+    () => `<circle cx="600" cy="150" r="74" fill="#ffe9a8"/><path d="M0 400L0 250L150 110L290 250L420 90L600 270L760 120L900 240L1040 100L1200 240V400Z" fill="#d2607a"/><path d="M150 110l-32 30 20 0 12 14 14-14 20 0zM420 90l-34 34 20-2 14 16 16-16 20 4zM1040 100l-34 34 20-2 14 16 16-16 20 4z" fill="#fff3e6"/>${hill(310, 34, .14, 1, "#8a3f73")}${hill(356, 12, .2, 0, "#532a5e")}`,
+    () => `${cloud(120, 90, 1.2)}${cloud(780, 70, 1)}<circle cx="1050" cy="86" r="42" fill="#ffd23f"/>${hill(230, 34, .11, 0, "#a6dc7c")}${hill(290, 26, .15, 2, "#6cbd5b")}<g stroke="${INK}" stroke-width="5" stroke-linejoin="round"><path d="M560 262v-66h92v66z" fill="#e4483f"/><path d="M548 200l58-46 58 46z" fill="#7a2d2a"/><path d="M592 262v-34h28v34z" fill="#fff3d6"/></g>${hill(346, 10, .2, 1, "#3f9a4c")}<path d="M0 330h1200M0 346h1200" stroke="#fff3d6" stroke-width="6"/>${Array.from({ length: 25 }, (_, k) => `<path d="M${k * 50} 316v46" stroke="#fff3d6" stroke-width="9"/>`).join("")}`,
+    () => `${Array.from({ length: 46 }, (_, k) => `<circle cx="${(k * 263) % 1200}" cy="${(k * 97) % 210}" r="${1.5 + k % 3}" fill="#fff"/>`).join("")}<path d="M905 44a54 54 0 1 0 50 84a44 44 0 0 1-50-84" fill="#ffe9a8"/>${Array.from({ length: 24 }, (_, k) => { const h = 110 + 62 * Math.sin(k * .42 + .4); return `<rect x="${k * 50}" y="${(400 - h - 40).toFixed(0)}" width="50" height="400" fill="${k % 2 ? "#5a55c9" : "#6b66dd"}" stroke="#2f2a86" stroke-width="3"/>`; }).join("")}<path d="M0 ${400 - 40 - 110 - 62 * Math.sin(.4)}${Array.from({ length: 61 }, (_, k) => `L${k * 20} ${(250 - 62 * Math.sin(k * .168 + .2)).toFixed(0)}`).join("")}" fill="none" stroke="#ffd23f" stroke-width="6"/>${hill(362, 8, .2, 0, "#1d1950")}`
+  ][z]();
+  return `<svg class="land" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${inner}</svg>`;
+}
+
+/* Sound, off until asked for */
+let audio;
+function beep(notes, type = "triangle") {
+  if (!sound) return;
+  audio ||= new AudioContext();
+  notes.forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + k * .11; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.12, at); g.gain.exponentialRampToValueAtTime(.001, at + .2); o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .22); });
+}
+
+/* Game */
+const keyOf = i => quiz.items[i].options.findIndex(o => o.correct), nameOf = i => NAMES[lang][i % 24] + (i < 24 ? "" : " " + (Math.floor(i / 24) + 1));
+const nb = s => s.replace(/มอนสเตอร์ตัวหลอก|มอนสเตอร์|สติกเกอร์|ตัวหลอก|ความเข้าใจผิดไว้|กลับมาใหม่|ครั้งแรก/g, w => `<span class="nb">${w}</span>`);
+function draw(html) { ctx.show(html(t)); }
+const top = () => { const h = app.querySelector("[tabindex='-1']"); h?.focus({ preventScroll: true }); scrollTo(0, 0); };
+
+function title() {
+  G = null;
+  const n = quiz.items.length, pick = [Math.min(1, n - 1), 6 % n, 9 % n, 15 % n];
+  draw(t => `<div class="scene title" style="--sky:${SKY[1]}">${land(1)}<div class="hud"><button id="back">${t.leave}</button></div>
+    <div class="words"><h1 tabindex="-1">${t.name.replace(/(มอนสเตอร์|Mistake)/, "$1<wbr>").replace(/^(.*)<wbr>(.*)$/, `<span class="nb">$1</span> <span class="nb">$2</span>`)}</h1><p>${nb(t.rule)}</p></div>
+    <div class="crowd">${pick.slice(0, 2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .5}s">${monster(i)}</div>`).join("")}<div class="heroic">${HERO}</div>${pick.slice(2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .7 + .3}s">${monster(i)}</div>`).join("")}</div></div>
+    <div class="start"><div class="row">${n > 5 ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div><p>${nb(t.note)}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
+  on("#back", ctx.exit);
+  on("#five", () => begin(5)); on("#all", () => begin(n));
+}
+function begin(n) {
+  const list = mix(quiz.items.map((_, i) => i)).slice(0, n).sort((a, b) => a - b);
+  // ans has the same shape as in the other modes, so that recording is shared. A try of -1 means "I don't know".
+  G = ctx.create({ order: list, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
+  meet();
+}
+const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${monster(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>`;
+const hud = () => `<div class="hud"><button id="quit">${t.quit}</button><div style="display:flex;gap:8px"><span class="pill" aria-label="${t.streak}: ${G.streak}">${FLAME}${G.streak}</span><span class="pill" aria-label="${t.eraser(G.erasers)}">${ERASER}${G.erasers}</span><button id="snd" aria-label="${t.sound}: ${sound ? t.on : t.off}"><svg viewBox="0 0 48 40" height="22" aria-hidden="true"><path d="M4 14h10l12-10v32L14 26H4z" fill="${INK}"/>${sound ? `<path d="M33 12q6 8 0 16M39 7q10 13 0 26" stroke="${INK}" stroke-width="4" fill="none"/>` : `<path d="M34 14l12 12M46 14L34 26" stroke="${INK}" stroke-width="4"/>`}</svg></button></div></div>`;
+function wire(redraw) { on("#quit", ctx.exit); on("#snd", () => { sound = !sound; ctx.setSound(sound); beep([660]); redraw(); }); const n = app.querySelector(".now"), r = app.querySelector(".trail"); if (n) r.scrollLeft = n.offsetLeft - r.offsetLeft - r.clientWidth / 2 + 22; }
+function scene(i, extra = "", cls = "bob") { return `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero">${HERO}</div>${extra}<div class="mon"><div class="${cls}">${monster(i)}</div></div></div></div>`; }
+
+function meet(entering = true) {
+  const i = G.queue[0], it = quiz.items[i], r = G.ans[i], labels = quiz.labels;
+  G.after = null;
+  if (!G.opts) { const o = it.options.map((_, k) => k); G.opts = quiz.shuffle_options && !it.keep_order ? mix(o) : o; G.rub = []; }
+  draw(t => `${scene(i, `<div class="tag">${nameOf(i)}${r.miss ? " · " + t.back : ""}</div>`, entering ? "enter" : "bob")}${trail()}
+    <div class="wrap"><h2 tabindex="-1" class="stem" style="font:inherit;font-size:20px" lang="${esc(quiz.lang)}">${render(it.stem)}</h2>
+    <div class="opts">${G.opts.map((k, n) => `<button class="opt${G.rub.includes(k) ? " rub" : ""}" data-k="${k}" ${G.rub.includes(k) ? "disabled" : ""}><b>${esc(labels[n])}</b><span lang="${esc(quiz.lang)}">${render(it.options[k].text, true)}</span></button>`).join("")}</div>
+    <div class="row">${r.miss && G.erasers && !G.rub.length ? `<button class="go" id="rub">${t.eraser(G.erasers)}</button>` : ""}<button class="plain" id="help">${t.help}</button></div></div>`);
+  wire(() => meet(false));
+  on(".opt", b => answer(i, +b.dataset.k));
+  on("#help", () => answer(i, null));
+  // The eraser works only on a returning monster, so a first answer always shows what the student knows.
+  on("#rub", () => { G.erasers--; G.rub = [mix(G.opts.filter(k => k !== keyOf(i)))[0]]; ctx.save(); beep([300, 240]); meet(false); });
+  if (entering) top();
+}
+function answer(i, k) {
+  const r = G.ans[i], right = k === keyOf(i), first = !r.tries.length && !r.miss;
+  r.tries.push(k ?? -1);
+  if (k === null) r.shown = true;
+  G.queue.shift();
+  let won = false;
+  if (right) { r.got = first ? 1 : 2; if (first && ++G.streak % 3 === 0) { G.erasers++; won = true; } }
+  else { r.miss++; G.streak = 0; G.queue.splice(Math.min(2, G.queue.length), 0, i); }
+  G.after = { i, k, won };
+  G.opts = null;
+  ctx.save();
+  const mon = app.querySelector(".mon>div"), hero = app.querySelector(".hero"), chosen = app.querySelector(`.opt[data-k="${k}"]`);
+  chosen?.classList.add(right ? "yes" : "no");
+  app.querySelectorAll(".wrap button").forEach(b => b.disabled = true);
+  beep(right ? [523, 659, 784, 1047] : k === null ? [330, 294] : [260, 196, 147], right ? "triangle" : "sawtooth");
+  if (calm.matches) return result();
+  scrollTo({ top: 0, behavior: "smooth" });
+  busy = true;
+  const mine = turn;
+  if (right) {
+    hero.classList.add("lunge"); mon.className = "poof";
+    app.querySelector(".stage").insertAdjacentHTML("beforeend", ["π", "∫", "Σ", "√", "∞", "Δ", "+", "∂"].map((c, n) => `<span class="bit" style="right:${15 + n * 1.5}%;bottom:32%;--x:${Math.round(150 * Math.cos(n * .8))}px;--y:${Math.round(-90 - 80 * Math.abs(Math.sin(n * .8)))}px;--r:${n * 50 - 180}deg">${c}</span>`).join(""));
+  } else { mon.className = "flee"; if (k !== null) hero.classList.add("shake"); }
+  setTimeout(() => { if (mine === turn) { busy = false; result(); } }, right ? 1350 : 1050);
+}
+function result(entering = true) {
+  const { i, k, won } = G.after, it = quiz.items[i], r = G.ans[i], right = k === keyOf(i), last = !G.queue.length;
+  // After a first miss only the trick is told: the solution would turn the rematch into a memory test.
+  const showSol = k === null || (!right && r.miss > 1), sol = `<div class="box sol" lang="${esc(quiz.lang)}"><h3>${t.sol}</h3>${render(it.solution)}</div>`;
+  draw(t => `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero bob">${HERO}</div>${right ? `<div class="mon enter"><div class="stick g${r.got}">${monster(i, "happy")}<b>${nameOf(i)}</b></div></div>` : ""}</div></div>${trail()}
+    <div class="wrap"><div class="box ${right ? "good" : "bad"}"><h2 tabindex="-1">${right ? r.got === 1 ? nb(t.gold) : nb(t.silver) : k === null ? t.helped(nameOf(i)) : t.ran(nameOf(i))}</h2>
+      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${t.again}</strong></p>`}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>
+      ${showSol ? sol : right ? `<details><summary>${t.seeSol}</summary>${sol}</details>` : ""}
+      <div class="row"><button class="go" id="next">${last ? t.end : t.next}</button></div></div>`);
+  wire(() => result(false));
+  on("#next", () => last ? album() : meet());
+  if (entering) top();
+}
+function album() {
+  const list = G.order, gold = list.filter(i => G.ans[i].got === 1).length, fooled = list.filter(i => G.ans[i].tries.some(k => k >= 0 && k !== keyOf(i)));
+  if (!G.done) ctx.done();
+  draw(t => `<div class="scene" style="--sky:${SKY[3]}">${land(3)}<div class="stage"><div class="hero bob" style="left:50%;margin-left:-62px">${HERO}</div></div></div>
+    <div class="wrap"><h1 tabindex="-1" style="font-size:36px;line-height:1.25">${nb(t.album)}</h1><div class="row" style="margin-top:12px;align-items:baseline"><span class="big">${gold}/${list.length}</span><span class="hand">${t.first}</span></div>
+    <div class="book">${list.map(i => { const r = G.ans[i]; return r.got ? `<div class="stick g${r.got}">${monster(i, "happy")}<b>${nameOf(i)}</b><small>${r.got === 1 ? t.g : t.s}${r.miss ? ", " + t.tries(r.miss) : ""}</small></div>` : `<div class="stick" style="background:none;color:var(--soft);border:4px dashed var(--line);box-shadow:none"><div style="filter:brightness(0);opacity:.35">${monster(i)}</div><b>?</b><small>${t.wait}</small></div>`; }).join("")}</div>
+    <h2 style="margin-bottom:12px">${t.tricks}</h2>${fooled.length ? fooled.map(i => `<div class="trick">${monster(i)}<div lang="${esc(quiz.lang)}"><b class="hand">${nameOf(i)}</b>${[...new Set(G.ans[i].tries.filter(k => k >= 0 && k !== keyOf(i)))].map(k => `<div>${render(quiz.items[i].options[k].feedback)}</div>`).join("")}<details><summary>${t.seeSol}</summary><div class="stem">${render(quiz.items[i].stem)}</div>${render(quiz.items[i].solution)}</details></div></div>`).join("") : `<p>${t.none}</p>`}
+    <div class="row"><button class="go" id="more">${t.more}</button><button id="home">${t.home}</button></div></div>`);
+  on("#more", () => begin(list.length)); on("#home", ctx.exit);
+  beep([523, 659, 784, 659, 784, 1047]); top();
+}
+document.addEventListener("keydown", e => {
+  if (!app || busy || e.ctrlKey || e.metaKey || e.altKey) return;
+  const o = app.querySelectorAll("button.opt")[+e.key - 1];
+  if (o && !o.disabled) o.click();
+});
+
+function use(q, l) { quiz = q; lang = l; t = W[l]; TOPICS = [...new Set(q.items.map(i => i.topic))]; }
+
+/** Small picture for the start page of a quiz. */
+export function art(q, l) { use(q, l); return monster(0) + monster(q.items.length - 1, "happy"); }
+
+/** ctx: app, quiz, lang, sound, setSound, show, create, save, done, exit (see app.mjs). saved: a game to go on with. */
+export function open(c, saved) {
+  ctx = c; app = c.app; sound = c.sound; busy = false; turn++;
+  use(c.quiz, c.lang);
+  G = saved || null;
+  if (!G) title(); else if (!G.queue.length && !G.after) album(); else if (G.after) result(); else meet();
+}
+
+/** Another page is shown: a running animation must not bring the game back. */
+export function stop() { turn++; busy = false; }

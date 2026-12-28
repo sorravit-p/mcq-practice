@@ -26,7 +26,7 @@ In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if th
 
 - **Settings:** a start date. Only results received from that day on are counted, for example for one semester. Empty counts everything.
 - **Quizzes:** how much each quiz is used.
-- **Questions:** from each browser's first full attempt only (since the start date): how many were right at first, and the most common wrong answer with what it means.
+- **Questions:** from the first time each browser met a question (since the start date), in practice, exam or game: how many were right at first, and the most common wrong answer with what it means.
 - **Log:** every message received. One attempt can have several rows; the highest `seq` is the newest. Do not edit it.
 
 Practice results are a guide, not a measurement: students choose to take part, may guess or use notes, may use two devices,

@@ -1,5 +1,6 @@
 import { render, esc } from "./render.mjs";
 import { recording, code, send, flush } from "./record.mjs";
+import * as Game from "./game.mjs";
 
 const T = {
   en: {
@@ -9,6 +10,7 @@ const T = {
     badFile: "This is not a quiz file that this page can read.", noQuiz: "This quiz could not be loaded. Check the link or your connection.", home: "All quizzes",
     practice: "Practice", practiceSub: "Feedback after each question. Try again until you get it; your score counts first answers.",
     exam: "Exam", examSub: "No feedback until you submit the whole paper.", timed: n => `Stop after ${n} minutes`,
+    game: "Game: Mistake Monsters", gameSub: "Catch the monster behind each question. No timer, and missed ones come back.", startG: "Play", goG: "Continue the game",
     startP: "Start practice", startE: "Start exam", resume: "Continue where you stopped", instructions: "Instructions",
     store: "Your answers are saved only in this browser.", share: "Share my answers anonymously with the lecturer",
     shareSub: "This helps the lecturer see which topics need more teaching. Your answers, start time, time spent and a random code for this browser are sent. Your name, email and student ID are not. It does not affect your grade.", question: (i, n) => `Question ${i} of ${n}`,
@@ -27,6 +29,7 @@ const T = {
     badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
     practice: "โหมดฝึก", practiceSub: "ดูคำอธิบายหลังตอบแต่ละข้อ ลองใหม่ได้จนถูก คะแนนนับจากคำตอบแรก",
     exam: "โหมดสอบ", examSub: "ไม่แสดงเฉลยจนกว่าจะส่งข้อสอบทั้งชุด", timed: n => `หมดเวลาเมื่อครบ ${n} นาที`,
+    game: "โหมดเกม: ล่ามอนสเตอร์ตัวหลอก", gameSub: "จับมอนสเตอร์ที่ซ่อนอยู่ในแต่ละข้อ ไม่จับเวลา ตัวที่พลาดจะกลับมาใหม่", startG: "เล่นเกม", goG: "เล่นต่อจากที่ค้างไว้",
     startP: "เริ่มฝึก", startE: "เริ่มสอบ", resume: "ทำต่อจากที่ค้างไว้", instructions: "คำชี้แจง",
     store: "คำตอบของคุณถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น", share: "ส่งคำตอบให้อาจารย์โดยไม่ระบุตัวตน",
     shareSub: "ข้อมูลนี้ช่วยให้อาจารย์รู้ว่าควรสอนเรื่องใดเพิ่ม ระบบจะส่งคำตอบ เวลาที่เริ่ม เวลาที่ใช้ และรหัสสุ่มของเบราว์เซอร์นี้ ไม่ส่งชื่อ อีเมล หรือรหัสนักศึกษา และไม่มีผลต่อเกรด", question: (i, n) => `ข้อ ${i} จาก ${n}`,
@@ -51,8 +54,11 @@ let quiz = null, S = null, t = T.th, clock = 0, picked = null, visit = 0;
 const ui = () => store.get("lang") === "en" ? "en" : "th";
 const $ = (sel, root = app) => root.querySelector(sel);
 const on = (sel, fn) => app.querySelectorAll(sel).forEach(e => e.addEventListener("click", () => fn(e)));
-function show(html, title) {
+function show(html, title, game = false) {
   const lang = ui();
+  if (!game) Game.stop();
+  document.getElementById("css-site").media = game ? "not all" : "all";
+  document.getElementById("css-game").media = game ? "all" : "not all";
   clearInterval(clock);
   t = T[lang];
   document.documentElement.lang = lang;
@@ -124,17 +130,20 @@ function start(q, key) {
   quiz = q; quiz.key = key; S = null;
   const u = T[ui()], saved = store.get("run:" + key);
   const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
+  const played = store.get("game:" + key), oldGame = played && played.revision === q.revision && !played.done ? played : null;
   show(`<div class="wrap end"><div class="row" style="justify-content:space-between"><button class="link" id="home">${key.startsWith("file:") ? u.preview : u.home}</button><button class="link" id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div><p class="soft">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
     ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
     <div class="modes"><section><h2>${u.practice}</h2><p>${u.practiceSub}</p><button class="${old ? "" : "main"}" id="p">${u.startP}</button></section>
-    <section><h2>${u.exam}</h2><p>${u.examSub}</p>${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button id="e">${u.startE}</button></section></div>
+    <section><h2>${u.exam}</h2><p>${u.examSub}</p>${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button id="e">${u.startE}</button></section>
+    <section class="play"><div><h2>${u.game.replace(/: (.*)/, `: <span style="white-space:nowrap">$1</span>`)}</h2><p>${u.gameSub}</p><div class="row"><button id="g">${u.startG}</button>${oldGame ? `<button id="gg">${u.goG}</button>` : ""}</div></div><div class="art">${Game.art(q, ui())}</div></section></div>
     ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
   if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
   on("#lang", () => { store.set("lang", ui() === "en" ? "th" : "en"); start(q, key); });
   on("#resume", () => { S = old; question(); });
+  on("#g", () => game()); on("#gg", () => game(oldGame));
   on("#p", () => begin("practice"));
   on("#e", () => begin("exam", undefined, $("#timed")?.checked));
   focusHead();
@@ -154,18 +163,35 @@ function begin(mode, only, timed) {
 }
 /* Time counts while a question is on a visible screen; a stretch without any action counts at most 10 minutes. */
 let since = null;
+const runKey = () => (S.mode === "game" ? "game:" : "run:") + quiz.key;
 function save() {
   if (since !== null) { S.spent = (S.spent || 0) + Math.min(Date.now() - since, 600000); since = Date.now(); }
-  store.set("run:" + quiz.key, S);
+  store.set(runKey(), S);
 }
 const recorded = () => recording && !quiz.key.startsWith("file:");
 function report() {
   if (!S || !recorded() || store.get("share") === false) return;
   S.id ||= code();
   send(quiz, S);
-  store.set("run:" + quiz.key, S);
+  store.set(runKey(), S);
 }
 function pause() { if (S && since !== null) { save(); since = null; report(); } }
+
+/* Game mode uses the same saved state, time and recording as the other modes. */
+function game(old) {
+  if (old) { S = old; since = Date.now(); }
+  Game.open({
+    app, quiz, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
+    show: html => show(html, quiz.title, true),
+    create: state => { S = { id: code(), spent: 0, revision: quiz.revision, mode: "game", redo: false, started: Date.now(), deadline: null, done: false, ...state }; since = Date.now(); save(); return S; },
+    save,
+    done: () => {
+      S.done = true; save(); since = null; report();
+      if (S.order.length === quiz.items.length) store.set("last:" + quiz.key, { right: S.order.filter(firstRight).length, of: S.order.length });
+    },
+    exit: () => { pause(); start(quiz, quiz.key); }
+  }, old);
+}
 
 /* Questions. tries holds option numbers in the order chosen; an exam keeps only the current choice. */
 const keyOf = i => quiz.items[i].options.findIndex(o => o.correct);
@@ -272,7 +298,7 @@ function finish(late = false) {
 }
 
 addEventListener("hashchange", () => { pause(); route(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else if ($("form") && S && !S.done) since = Date.now(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else if (S && !S.done) since = Date.now(); });
 addEventListener("pagehide", pause);
 flush();
 route();

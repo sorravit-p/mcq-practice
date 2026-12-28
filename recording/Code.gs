@@ -76,13 +76,14 @@ function readResult(body) {
   const whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
   if (!d || d.v !== 1 || !/^[a-z0-9]{12}$/.test(d.who) || !/^[a-z0-9]{12}$/.test(d.attempt) || !whole(d.seq, 1, 100000)) return null;
   if (!/^[a-z0-9][a-z0-9-]{0,59}\/[a-z0-9][a-z0-9-]{0,59}$/.test(d.quiz) || !/^[0-9a-f]{10}$/.test(d.revision)) return null;
-  if (["practice", "exam", "redo"].indexOf(d.mode) < 0 || typeof d.timed !== "boolean" || typeof d.done !== "boolean") return null;
+  if (["practice", "exam", "redo", "game"].indexOf(d.mode) < 0 || typeof d.timed !== "boolean" || typeof d.done !== "boolean") return null;
   if (!whole(d.started, 1.7e12, 1e13) || !whole(d.seconds, 0, 1e7) || !whole(d.of, 1, 300)) return null;
   if (!Array.isArray(d.answers) || d.answers.length > d.of) return null;
+  // Each answer: question, correct option, options chosen in order (0 = "I don't know", from the game), solution shown.
   const seen = {};
   for (const a of d.answers) {
     if (!Array.isArray(a) || a.length !== 4 || typeof a[0] !== "string" || !/^[A-Za-z0-9][\w.-]{0,39}$/.test(a[0]) || seen["_" + a[0]]) return null;
-    if (!whole(a[1], 1, 20) || !Array.isArray(a[2]) || a[2].length > 20 || !a[2].every(k => whole(k, 1, 20)) || (a[3] !== 0 && a[3] !== 1)) return null;
+    if (!whole(a[1], 1, 20) || !Array.isArray(a[2]) || a[2].length > 20 || !a[2].every(k => whole(k, 0, 20)) || (a[3] !== 0 && a[3] !== 1)) return null;
     seen["_" + a[0]] = true;
   }
   const right = d.answers.filter(a => a[2][0] === a[1]).length;
@@ -122,8 +123,8 @@ function write(name, table) {
 }
 
 /**
- * Quizzes: use. Questions: understanding, from each browser's FIRST full attempt at a version of a quiz only,
- * because later attempts and redos show memory of the solutions.
+ * Quizzes: use. Questions: understanding, from the FIRST time each browser met a question of a quiz version, in any mode,
+ * because later answers and redos show memory of the solutions. A short game covers only some questions, so this goes by question.
  */
 function summarise(rows, quizzes) {
   const latest = {};
@@ -135,21 +136,24 @@ function summarise(rows, quizzes) {
   const middle = a => { if (!a.length) return ""; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const count = (list, f) => list.filter(f).length;
 
-  const top = [["course", "quiz", "version", "browsers", "full attempts", "finished", "redos of missed questions", "median minutes (finished)", "average first score (finished first attempts)", "last used"]];
+  const top = [["course", "quiz", "version", "browsers", "attempts", "of these, games", "finished", "redos of missed questions", "median minutes (finished)", "average score (first attempts, whole quiz finished)", "last used"]];
   const low = [["course", "quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers"]];
   Object.keys(groups).sort().forEach(g => {
     const all = groups[g], path = all[0][5], version = all[0][6];
     const course = quizzes[path] ? quizzes[path].course : "";
     const full = all.filter(r => r[7] !== "redo"), done = full.filter(r => r[9] === true);
     const seen = {}, firsts = full.filter(r => !seen[r[2]] && (seen[r[2]] = true));
-    const firstDone = firsts.filter(r => r[9] === true);
+    const size = Math.max.apply(null, all.map(r => r[12]).concat(quizzes[path] && "v" + quizzes[path].revision === version ? quizzes[path].items.length : 0));
+    const firstDone = firsts.filter(r => r[9] === true && r[12] === size);
     const people = {}; all.forEach(r => { people[r[2]] = true; });
     const mean = firstDone.length ? firstDone.reduce((s, r) => s + r[11] / r[12], 0) / firstDone.length : null;
-    top.push([course, path, version, Object.keys(people).length, full.length, done.length, all.length - full.length,
+    top.push([course, path, version, Object.keys(people).length, full.length, count(full, r => r[7] === "game"), done.length, all.length - full.length,
       done.length ? Math.round(middle(done.map(r => r[10])) / 6) / 10 : "", mean === null ? "" : Math.round(100 * mean) + "%", new Date(Math.max.apply(null, all.map(r => +new Date(r[1]))))]);
 
-    const items = {}, order = [];
-    firsts.forEach(r => JSON.parse(r[13]).forEach(a => {
+    const items = {}, order = [], met = {};
+    full.forEach(r => JSON.parse(r[13]).forEach(a => {
+      if (met[r[2] + " " + a[0]]) return;
+      met[r[2] + " " + a[0]] = true;
       if (!items["_" + a[0]]) { items["_" + a[0]] = []; order.push(a[0]); }
       items["_" + a[0]].push(a);
     }));
@@ -159,11 +163,11 @@ function summarise(rows, quizzes) {
       const list = items["_" + id], key = list[0][1], item = quiz && quiz.items.filter(i => i.id === id)[0];
       const name = k => quiz && quiz.labels[k - 1] ? quiz.labels[k - 1] : "option " + k;
       const chosen = {};
-      list.forEach(a => { if (a[2].length) chosen[a[2][0]] = (chosen[a[2][0]] || 0) + 1; });
+      list.forEach(a => { if (a[2][0]) chosen[a[2][0]] = (chosen[a[2][0]] || 0) + 1; });
       const wrong = Object.keys(chosen).map(Number).filter(k => k !== key).sort((a, b) => chosen[b] - chosen[a] || a - b)[0];
-      const missed = list.filter(a => a[2].length && a[2][0] !== key);
+      const missed = list.filter(a => a[2][0] && a[2][0] !== key);
       const option = item && wrong && item.options[wrong - 1];
-      low.push([course, path, version, id, item ? item.topic : "", list.length, pct(count(list, a => a[2][0] === key), list.length), pct(count(list, a => !a[2].length), list.length),
+      low.push([course, path, version, id, item ? item.topic : "", list.length, pct(count(list, a => a[2][0] === key), list.length), pct(count(list, a => !a[2][0]), list.length),
         pct(count(missed, a => a[2].slice(1).indexOf(key) >= 0), missed.length),
         wrong ? name(wrong) + (option ? ": " + option.text.slice(0, 300) : "") : "", wrong ? pct(chosen[wrong], list.length) : "", option ? option.feedback.slice(0, 1000) : "",
         Object.keys(chosen).map(Number).sort((a, b) => a - b).map(k => name(k) + (k === key ? " (correct)" : "") + ": " + chosen[k]).join(", ")]);
