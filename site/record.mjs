@@ -1,0 +1,42 @@
+// Sends anonymous results. One attempt may be sent several times; the highest seq is the newest state.
+import { RECORD_URL } from "./config.mjs";
+
+export const recording = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(RECORD_URL);
+export const code = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+
+const BOX = "mcqp:outbox";
+let memory = {}, who = "";
+const load = () => { try { return JSON.parse(localStorage.getItem(BOX)) || {}; } catch { return memory; } };
+const keep = box => { memory = box; try { localStorage.setItem(BOX, JSON.stringify(box)); } catch { /* memory only */ } };
+function browserCode() {
+  try { who = localStorage.getItem("mcqp:who") || who; } catch { /* no storage */ }
+  if (!who) { who = code(); try { localStorage.setItem("mcqp:who", who); } catch { /* for this visit only */ } }
+  return who;
+}
+
+export function flush() {
+  if (!recording) return;
+  for (const [id, data] of Object.entries(load())) {
+    // no-cors with text/plain: the script's reply cannot be read, but a lost connection is noticed and tried again later.
+    fetch(RECORD_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(data) })
+      .then(() => { const box = load(); if (box[id]?.seq === data.seq) { delete box[id]; keep(box); } }, () => {});
+  }
+}
+
+export function send(quiz, S) {
+  if (!recording) return;
+  const answers = S.order.filter(i => S.ans[i].tries.length || S.ans[i].shown).map(i => {
+    const it = quiz.items[i], a = S.ans[i];
+    // Options are numbered from 1 in the order of the quiz file, also when they were shuffled on screen.
+    return [it.id, it.options.findIndex(o => o.correct) + 1, a.tries.map(k => k + 1), a.shown ? 1 : 0];
+  });
+  if (!answers.length && !S.done) return;
+  const state = JSON.stringify([answers, S.done]);
+  if (S.sent === state) return;
+  S.sent = state; S.seq = (S.seq || 0) + 1;
+  keep({ ...load(), [S.id]: {
+    v: 1, who: browserCode(), attempt: S.id, seq: S.seq, quiz: quiz.key, revision: quiz.revision, mode: S.redo ? "redo" : S.mode,
+    timed: !!S.deadline, started: S.started, seconds: Math.round((S.spent || 0) / 1000), done: S.done, of: S.order.length, answers
+  } });
+  flush();
+}

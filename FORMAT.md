@@ -23,7 +23,7 @@ Do not write or edit the JSON by hand: LaTeX backslashes break easily there. Cha
 
 ```python
 PAPER = {
- "title": "Derivatives", "lang": "en",            # "en" or "th": also sets the language of the buttons
+ "title": "Derivatives", "lang": "en",            # language of the questions, "en" or "th" (buttons are Thai unless the student switches)
  "header": ["No calculator. One mark each."],     # instructions shown before the start
  "labels": ["A", "B", "C", "D"], "minutes": 20,   # minutes may be None
  "shuffled": False,                               # True: options appear in random order

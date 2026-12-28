@@ -1,4 +1,5 @@
 import { render, esc } from "./render.mjs";
+import { recording, code, send, flush } from "./record.mjs";
 
 const T = {
   en: {
@@ -9,7 +10,8 @@ const T = {
     practice: "Practice", practiceSub: "Feedback after each question. Try again until you get it; your score counts first answers.",
     exam: "Exam", examSub: "No feedback until you submit the whole paper.", timed: n => `Stop after ${n} minutes`,
     startP: "Start practice", startE: "Start exam", resume: "Continue where you stopped", instructions: "Instructions",
-    store: "Your answers are saved only in this browser.", question: (i, n) => `Question ${i} of ${n}`,
+    store: "Your answers are saved only in this browser.", share: "Share my answers anonymously with the lecturer",
+    shareSub: "This helps the lecturer see which topics need more teaching. Your answers, start time, time spent and a random code for this browser are sent. Your name, email and student ID are not. It does not affect your grade.", question: (i, n) => `Question ${i} of ${n}`,
     check: "Check answer", dunno: "I don't know", show: "Show solution", prev: "Previous", next: "Next", finish: "See results", submit: "Submit",
     right: "Correct", wrong: "Not correct", solution: "Solution", tryAgain: "Choose another answer, or show the solution.",
     yours: "Your answer", correct: "Correct answer", youRight: "Your answer: correct", triedTag: "Tried",
@@ -26,7 +28,8 @@ const T = {
     practice: "โหมดฝึก", practiceSub: "ดูคำอธิบายหลังตอบแต่ละข้อ ลองใหม่ได้จนถูก คะแนนนับจากคำตอบแรก",
     exam: "โหมดสอบ", examSub: "ไม่แสดงเฉลยจนกว่าจะส่งข้อสอบทั้งชุด", timed: n => `หมดเวลาเมื่อครบ ${n} นาที`,
     startP: "เริ่มฝึก", startE: "เริ่มสอบ", resume: "ทำต่อจากที่ค้างไว้", instructions: "คำชี้แจง",
-    store: "คำตอบของคุณถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น", question: (i, n) => `ข้อ ${i} จาก ${n}`,
+    store: "คำตอบของคุณถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น", share: "ส่งคำตอบให้อาจารย์โดยไม่ระบุตัวตน",
+    shareSub: "ข้อมูลนี้ช่วยให้อาจารย์รู้ว่าควรสอนเรื่องใดเพิ่ม ระบบจะส่งคำตอบ เวลาที่เริ่ม เวลาที่ใช้ และรหัสสุ่มของเบราว์เซอร์นี้ ไม่ส่งชื่อ อีเมล หรือรหัสนักศึกษา และไม่มีผลต่อเกรด", question: (i, n) => `ข้อ ${i} จาก ${n}`,
     check: "ตรวจคำตอบ", dunno: "ไม่ทราบคำตอบ", show: "ดูเฉลย", prev: "ก่อนหน้า", next: "ถัดไป", finish: "ดูผล", submit: "ส่งข้อสอบ",
     right: "ถูกต้อง", wrong: "ยังไม่ถูกต้อง", solution: "เฉลย", tryAgain: "เลือกคำตอบอื่น หรือดูเฉลย",
     yours: "คำตอบของคุณ", correct: "คำตอบที่ถูก", youRight: "คำตอบของคุณ: ถูกต้อง", triedTag: "ลองแล้ว",
@@ -43,13 +46,15 @@ const store = {
   set(k, v) { try { localStorage.setItem("mcqp:" + k, JSON.stringify(v)); } catch { /* private mode or full: carry on unsaved */ } },
   del(k) { try { localStorage.removeItem("mcqp:" + k); } catch { /* as above */ } }
 };
-let quiz = null, S = null, t = T.en, clock = 0, picked = null, visit = 0;
+let quiz = null, S = null, t = T.th, clock = 0, picked = null, visit = 0;
 
+const ui = () => store.get("lang") === "en" ? "en" : "th";
 const $ = (sel, root = app) => root.querySelector(sel);
 const on = (sel, fn) => app.querySelectorAll(sel).forEach(e => e.addEventListener("click", () => fn(e)));
-function show(html, lang, title) {
+function show(html, title) {
+  const lang = ui();
   clearInterval(clock);
-  t = T[lang] || T.en;
+  t = T[lang];
   document.documentElement.lang = lang;
   document.title = title;
   app.innerHTML = html;
@@ -61,7 +66,7 @@ const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { con
 async function home(message = "") {
   const mine = ++visit;
   quiz = S = null;
-  const lang = store.get("lang") || (navigator.language.startsWith("th") ? "th" : "en");
+  const lang = ui();
   let list = [], failed = false;
   try { const r = await fetch("catalogue.json", { cache: "no-cache" }); if (!r.ok) throw 0; list = await r.json(); } catch { failed = true; }
   if (mine !== visit) return;
@@ -73,7 +78,7 @@ async function home(message = "") {
     const last = store.get("last:" + q.path);
     return `<a class="quiz" href="#${esc(q.path)}"><b>${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<span>${u.last}<br>${last.right}/${last.of}</span>` : ""}</a>`;
   }).join("")}`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
-  <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, lang, "MCQ practice");
+  <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, "MCQ practice");
   on("#lang", () => { store.set("lang", lang === "en" ? "th" : "en"); home(); });
   $("#file").onchange = e => openFile(e.target.files[0]);
   const drop = $(".drop");
@@ -105,16 +110,18 @@ async function route() {
 }
 function start(q, key) {
   quiz = q; quiz.key = key; S = null;
-  const u = T[q.lang] || T.en, saved = store.get("run:" + key);
+  const u = T[ui()], saved = store.get("run:" + key);
   const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
-  show(`<div class="wrap end"><p style="margin-top:24px"><button class="link" id="home">${u.home}</button></p><p class="soft">${esc(q.course)}</p><h1 tabindex="-1">${esc(q.title)}</h1>
+  show(`<div class="wrap end"><div class="row" style="justify-content:space-between"><button class="link" id="home">${u.home}</button><button class="link" id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div><p class="soft">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
-    ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3>${render(q.intro)}</div>` : ""}
+    ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
     <div class="modes"><section><h2>${u.practice}</h2><p>${u.practiceSub}</p><button class="${old ? "" : "main"}" id="p">${u.startP}</button></section>
     <section><h2>${u.exam}</h2><p>${u.examSub}</p>${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button id="e">${u.startE}</button></section></div>
-    <p class="soft">${u.store}</p></div>`, q.lang, q.title);
+    ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
+  if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
+  on("#lang", () => { store.set("lang", ui() === "en" ? "th" : "en"); start(q, key); });
   on("#resume", () => { S = old; question(); });
   on("#p", () => begin("practice"));
   on("#e", () => begin("exam", undefined, $("#timed")?.checked));
@@ -124,7 +131,7 @@ function leave() { if (location.hash) location.hash = ""; else home(); }
 function begin(mode, only, timed) {
   const all = only || quiz.items.map((_, i) => i);
   S = {
-    revision: quiz.revision, mode, redo: !!only, order: quiz.shuffle_items ? shuffled(all) : all, pos: 0, started: Date.now(),
+    id: code(), spent: 0, revision: quiz.revision, mode, redo: !!only, order: quiz.shuffle_items ? shuffled(all) : all, pos: 0, started: Date.now(),
     deadline: timed ? Date.now() + quiz.minutes * 60000 : null, done: false,
     ans: Object.fromEntries(all.map(i => {
       const o = quiz.items[i].options.map((_, k) => k);
@@ -133,7 +140,20 @@ function begin(mode, only, timed) {
   };
   save(); question();
 }
-const save = () => store.set("run:" + quiz.key, S);
+/* Time counts while a question is on a visible screen; a stretch without any action counts at most 10 minutes. */
+let since = null;
+function save() {
+  if (since !== null) { S.spent = (S.spent || 0) + Math.min(Date.now() - since, 600000); since = Date.now(); }
+  store.set("run:" + quiz.key, S);
+}
+const recorded = () => recording && !quiz.key.startsWith("file:");
+function report() {
+  if (!S || !recorded() || store.get("share") === false) return;
+  S.id ||= code();
+  send(quiz, S);
+  store.set("run:" + quiz.key, S);
+}
+function pause() { if (S && since !== null) { save(); since = null; report(); } }
 
 /* Questions. tries holds option numbers in the order chosen; an exam keeps only the current choice. */
 const keyOf = i => quiz.items[i].options.findIndex(o => o.correct);
@@ -146,25 +166,26 @@ function options(i, state) {
   const a = S.ans[i];
   return a.opts.map(k => {
     const [cls, tag, off, checked] = state(k);
-    return `<label class="opt ${cls}${off ? " lock" : ""}"><input type="radio" name="o" value="${k}"${off ? " disabled" : ""}${checked ? " checked" : ""}><i>${esc(label(i, k))}</i><div>${render(quiz.items[i].options[k].text, true)}</div>${tag ? `<em class="tag">${tag}</em>` : ""}</label>`;
+    return `<label class="opt ${cls}${off ? " lock" : ""}"><input type="radio" name="o" value="${k}"${off ? " disabled" : ""}${checked ? " checked" : ""}><i>${esc(label(i, k))}</i><div lang="${esc(quiz.lang)}">${render(quiz.items[i].options[k].text, true)}</div>${tag ? `<em class="tag">${tag}</em>` : ""}</label>`;
   }).join("");
 }
 function bar(extra) { return `<div class="bar"><div class="wrap"><button class="link" id="leave">${t.leave}</button><b>${esc(quiz.title)}</b>${extra}</div></div>`; }
 
 function question(keepScroll = false) {
-  t = T[quiz.lang] || T.en;
+  t = T[ui()];
   if (S.deadline && Date.now() >= S.deadline) return finish(true);
   const i = S.order[S.pos], it = quiz.items[i], a = S.ans[i], exam = S.mode === "exam", key = keyOf(i), last = S.pos === S.order.length - 1;
   const lastTry = a.tries.at(-1), end = !exam && closed(i);
   picked = null;
+  since ??= Date.now();
   const opts = options(i, k => exam ? ["", "", false, k === a.tries[0]]
     : k === key && end ? ["good", t.correct, true, false] : a.tries.includes(k) ? ["bad", t.triedTag, true, false] : ["", "", end, false]);
   let note = "";
   if (!exam && a.tries.length) {
     const ok = lastTry === key;
-    note = `<div class="note ${ok ? "good" : "bad"}"><h3>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h3>${render(it.options[lastTry].feedback)}${end ? "" : `<p class="soft">${t.tryAgain}</p>`}</div>`;
+    note = `<div class="note ${ok ? "good" : "bad"}"><h3>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h3><div lang="${esc(quiz.lang)}">${render(it.options[lastTry].feedback)}</div>${end ? "" : `<p class="soft">${t.tryAgain}</p>`}</div>`;
   }
-  if (end) note += `<div class="note sol"><h3>${t.solution}</h3>${render(it.solution)}</div>`;
+  if (end) note += `<div class="note sol"><h3>${t.solution}</h3><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div>`;
   const nav = S.order.map((j, n) => {
     const b = S.ans[j], c = exam ? (b.tries.length ? "set" : "") : !closed(j) ? "" : firstRight(j) ? "good" : "bad";
     const say = c === "good" ? t.right : c === "bad" ? t.wrong : c ? t.answered : t.noQ;
@@ -173,10 +194,10 @@ function question(keepScroll = false) {
   show(`${bar(S.deadline ? `<span class="clock" role="timer" aria-label="${t.time}"></span>` : `<button class="link" id="end">${exam ? t.submit : t.finish}</button>`)}
     <div class="wrap end"><div class="nav">${nav}</div>
     <p class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}</p>
-    <form><fieldset><legend class="stem">${render(it.stem)}</legend>${opts}</fieldset></form>
+    <form><fieldset><legend class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</legend>${opts}</fieldset></form>
     <div id="note" aria-live="polite"></div>
     ${exam || end ? "" : `<div class="row"><button class="main" id="check" disabled>${t.check}</button><button class="link" id="show">${a.tries.length ? t.show : t.dunno}</button></div>`}
-    <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.lang, quiz.title);
+    <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.title);
   $("#note").innerHTML = note;
   $("form").onsubmit = e => e.preventDefault();
   $("form").onchange = e => {
@@ -185,7 +206,7 @@ function question(keepScroll = false) {
   };
   on("#check", () => { a.tries.push(picked); save(); question(true); });
   on("#show", () => { a.shown = true; save(); question(true); });
-  on("#leave", () => start(quiz, quiz.key));
+  on("#leave", () => { pause(); start(quiz, quiz.key); });
   on("#prev", () => go(S.pos - 1)); on("#next", () => go(S.pos + 1)); on(".nav button", b => go(+b.dataset.n));
   on("#end", ask); on("#fin", ask);
   if (S.deadline) { tick(); clock = setInterval(tick, 500); }
@@ -211,7 +232,7 @@ function ask() {
 
 /* Results */
 function finish(late = false) {
-  S.done = true; S.finished = Date.now(); save();
+  S.done = true; S.finished = Date.now(); save(); since = null; report();
   const right = S.order.filter(firstRight).length, of = S.order.length, exam = S.mode === "exam";
   if (!S.redo) store.set("last:" + quiz.key, { right, of });
   const later = exam ? 0 : S.order.filter(i => !firstRight(i) && solved(i)).length, missed = S.order.filter(i => !firstRight(i));
@@ -227,14 +248,17 @@ function finish(late = false) {
     <h2>${t.review}</h2>${S.order.map((i, n) => {
       const it = quiz.items[i], a = S.ans[i], first = a.tries[0], key = keyOf(i), ok = first === key;
       return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, of)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
-        <div class="stem">${render(it.stem)}</div>${options(i, k => k === key ? ["good", ok ? t.youRight : t.correct, true, false] : k === first ? ["bad", t.yours, true, false] : ["", "", true, false]).replaceAll('name="o"', `name="r${n}"`)}
-        ${!ok && first !== undefined ? `<div class="note bad">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h3>${t.solution}</h3>${render(it.solution)}</div></details>`;
-    }).join("")}</div>`, quiz.lang, quiz.title);
+        <div class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</div>${options(i, k => k === key ? ["good", ok ? t.youRight : t.correct, true, false] : k === first ? ["bad", t.yours, true, false] : ["", "", true, false]).replaceAll('name="o"', `name="r${n}"`)}
+        ${!ok && first !== undefined ? `<div class="note bad" lang="${esc(quiz.lang)}">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h3>${t.solution}</h3><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div></details>`;
+    }).join("")}</div>`, quiz.title);
   on("#leave", leave);
   on("#again", () => start(quiz, quiz.key));
   on("#redo", () => begin("practice", missed));
   focusHead();
 }
 
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => { pause(); route(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else if ($("form") && S && !S.done) since = Date.now(); });
+addEventListener("pagehide", pause);
+flush();
 route();

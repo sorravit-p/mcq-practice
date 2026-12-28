@@ -7,8 +7,8 @@ A website where students practise multiple-choice questions, with feedback on ea
 - **First publication:** Settings → Pages → Source: *GitHub Actions*. After that, every change on `main` is checked and published. If a file has an error, the old site stays online and the Actions tab says what is wrong.
 
 Everything here is public, including the answers. Never add lecturer papers, future exam items or student data.
-Answers are saved only in the student's browser.
+Answers are saved in the student's browser. If recording is set up, they are also sent anonymously to the lecturer: see [recording/README.md](recording/README.md).
 
-`site/` the page · `quizzes/` quiz files · `tools/` converter and checks · `examples/` sample papers
+`site/` the page · `quizzes/` quiz files · `tools/` converter and checks · `recording/` results in a Google Sheet · `examples/` sample papers
 
 Includes [KaTeX](https://katex.org) (MIT) and the Sarabun font (OFL); licences are in `site/vendor/`.

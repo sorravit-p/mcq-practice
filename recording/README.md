@@ -1,0 +1,33 @@
+# Anonymous results in a Google Sheet
+
+The page sends each attempt to a Google Apps Script web app, which adds a row to a Sheet that only its owner can open.
+
+**Recorded:** a random code per browser, quiz and version, mode, start time, time spent, the first and later answers to each question.
+**Not recorded:** names, emails, student IDs. Students see this before they start and can switch it off.
+Quiz files opened from a device are never recorded.
+
+## Set up (once)
+
+1. Create an empty Google Sheet, for example "Quiz results". Keep it private: do not share it.
+2. In the Sheet: **Extensions → Apps Script**. Delete the code shown there, paste all of [Code.gs](Code.gs), and save.
+3. Choose **setup** in the function menu at the top and press **Run**. Google asks for permission. For your own script it warns that the app is
+   not verified: **Advanced → Go to (project name)**, then allow. The script can use this one Sheet and read the public quiz files.
+4. **Deploy → New deployment → gear icon → Web app**. *Execute as:* **Me**. *Who has access:* **Anyone**. Press **Deploy** and copy the
+   **Web app URL**, which ends in `/exec`.
+5. Open that link in a private window. It should say "Quiz recording works".
+6. Put the link in `site/config.mjs` and push to `main`.
+
+After a change to Code.gs: paste it again, then **Deploy → Manage deployments → pencil → Version: New version**. The link stays the same.
+
+## Read the results
+
+In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if the menu is missing).
+
+- **Quizzes:** how much each quiz is used.
+- **Questions:** from each browser's first full attempt only: how many were right at first, and the most common wrong answer with what it means.
+- **Log:** every message received. One attempt can have several rows; the highest `seq` is the newest. Do not edit it.
+
+Practice results are a guide, not a measurement: students choose to take part, may guess or use notes, may use two devices,
+and the link is public, so anyone could send false rows.
+
+To stop recording, make the link in `site/config.mjs` empty, or archive the deployment.

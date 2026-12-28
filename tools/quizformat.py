@@ -4,6 +4,7 @@ import re
 FORMAT = "mcq-practice/1"
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+ITEM_ID = re.compile(r"[A-Za-z0-9][\w.-]{0,39}", re.A)
 DATA_IMAGE = re.compile(r"data:image/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+")
 PLACE = re.compile(r"\b(?:option|choice|answer)s?\s+\(?[A-H]\b|(?:ตัวเลือก|ข้อ)(?:ที่)?\s*(?:[ก-จ](?![ก-๙])|\d)", re.I)
 QUIZ_KEYS = {"format", "revision", "title", "course", "lang", "labels", "minutes", "intro", "shuffle_items", "shuffle_options", "items"}
@@ -46,8 +47,8 @@ def problems(q):
             bad.append(f"{w}: not an object")
             continue
         bad += [f"{w}: unknown field: {k}" for k in sorted(set(it) - ITEM_KEYS)]
-        if not text(it.get("id")) or it["id"] in seen:
-            bad.append(f"{w}: id is missing or used twice")
+        if not text(it.get("id")) or not ITEM_ID.fullmatch(it["id"]) or it["id"] in seen:
+            bad.append(f"{w}: id is missing, used twice, or not made of letters, digits, '.', '_' and '-'")
         seen.add(str(it.get("id")))
         for f in ("stem", "solution"):
             if not text(it.get(f)):
