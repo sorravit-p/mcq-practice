@@ -14,6 +14,7 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 
 ## Ideas
 
+- "Report a problem" on an item, sent with the anonymous results (needs a new version of the Google script)
 - Experience points in game mode: more for harder items, only for first answers, kept on the device, no ranking between students
 
 ## Parked

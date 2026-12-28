@@ -5,3 +5,4 @@
 - Look: `site/base.css` holds shared colours, fonts, buttons and landscapes; characters and scenes are drawn in `site/game.mjs`. Exam questions stay free of characters and animation.
 - Saved progress uses the localStorage keys `mcqp:*`; keep old saved data loadable.
 - After a change that users notice, add a line to CHANGELOG.md; keep ROADMAP.md true. Both are public: no names, course plans or exam dates.
+- After a change in `site/`, `tools/` or `recording/`, run `python3 tests/run.py`. Add a check there for new behaviour.

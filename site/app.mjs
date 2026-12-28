@@ -28,6 +28,9 @@ const T = {
     pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
     level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
     found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อและหนึ่งระดับ",
+    onlyMissed: n => `เฉพาะข้อที่เคยพลาด (${n} ข้อ)`, missedFound: n => `มีข้อที่เคยพลาด ${n} ข้อในหัวข้อและระดับที่เลือก`, noMissed: "ไม่มีข้อที่เคยพลาดในหัวข้อและระดับที่เลือก",
+    progress: (n, of) => `ความก้าวหน้าของคุณ: ทำแล้ว ${n} จาก ${of} ข้อ`, progressSub: "แถบสีเหลืองคือข้อที่ตอบถูกตั้งแต่ครั้งแรกในการทำครั้งล่าสุด ข้อมูลนี้อยู่ในเบราว์เซอร์นี้เท่านั้น", rightOf: (r, of) => `ถูก ${r} จาก ${of}`,
+    unfinished: (mode, n, of) => `${mode}: ตอบแล้ว ${n} จาก ${of} ข้อ`,
     none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
     preview: "ดูตัวอย่างข้อสอบ", open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
     badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
@@ -69,7 +72,10 @@ function show(html, title, game = false) {
   document.documentElement.lang = lang;
   document.title = title;
   app.innerHTML = html;
+  reach();
 }
+// Wide formulas, tables and rows that scroll sideways can also be reached with the keyboard.
+const reach = () => app.querySelectorAll(".katex-display,.scroll,.trail,.nav").forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && !e.querySelector("button")) e.tabIndex = 0; });
 const focusHead = () => { const h = $("[tabindex='-1']"); if (h) h.focus({ preventScroll: true }); scrollTo(0, 0); };
 const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -137,8 +143,8 @@ function start(q, key) {
   show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? u.preview : u.home}</button></div>`)}
     <div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${q.bank ? u.inBank(q.items.length) : u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
-    ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
-    ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
+    ${q.intro ? `<div class="note sol"><h2>${u.instructions}</h2><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
+    ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button><span class="soft">${u.unfinished(old.mode === "exam" ? u.exam : u.practice, old.order.filter(i => old.ans[i].tries.length || old.ans[i].shown).length, old.order.length)}</span></div>` : ""}
     ${q.bank ? chooser(q, u) : ""}<div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><div class="in"><h2>${u.practice}</h2><p>${u.practiceSub}</p><div class="do"><button class="${old ? "" : "main"}" id="p">${u.startP}</button></div></div></section>
     <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><div class="in"><h2>${u.exam}</h2><p>${u.examSub}</p><div class="do">${q.bank || q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked><span id="limit">${q.bank ? "" : u.timed(q.minutes)}</span></label>` : ""}<button class="${old ? "" : "main"}" id="e">${u.startE}</button></div></div></section>
     <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}${Game.monster(5, "happy", 3)}</div><div class="in"><h2>${u.game}</h2><p>${u.gameSub}</p><div class="do">${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}<button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button></div></div></section></div>
@@ -153,13 +159,23 @@ function start(q, key) {
   focusHead();
 }
 /* The choice of a set from a bank: topics, difficulty, number. It is remembered for the next visit. */
-const chosen = key => { const c = store.get("choice:" + key); return { skip: Array.isArray(c?.skip) ? c.skip : [], n: Number(c?.n) || 10 }; };
+const chosen = key => { const c = store.get("choice:" + key); return { skip: Array.isArray(c?.skip) ? c.skip : [], n: Number(c?.n) || 10, missed: c?.missed === true }; };
 const seen = () => store.get("seen:" + quiz.key) || {};
-const drawSet = () => { const c = chosen(quiz.key), fit = Bank.fits(quiz, c.skip); return Bank.draw(quiz, fit, Bank.nearest(Bank.sizes(Bank.count(quiz, fit)), c.n), seen()); };
+// Item id -> 1 or 0: was the first answer right, the last time the student met the item in a set?
+const firsts = () => store.get("first:" + quiz.key) || {};
+/** Items that fit the choice. "Only missed" is ignored once nothing is missed any more. */
+const fitting = c => { const f = firsts(), fit = Bank.fits(quiz, c.skip); return c.missed && quiz.items.some(i => f[i.id] === 0) ? fit.filter(i => f[quiz.items[i].id] === 0) : fit; };
+const drawSet = () => { const c = chosen(quiz.key), fit = fitting(c); return Bank.draw(quiz, fit, Bank.nearest(Bank.sizes(Bank.count(quiz, fit)), c.n), seen()); };
 function chooser(q, u) {
-  const skip = chosen(q.key).skip;
+  const { skip, missed } = chosen(q.key), f = firsts(), wrong = q.items.filter(i => f[i.id] === 0).length;
   const chip = (group, x, text) => `<label class="chip"><input type="checkbox" name="${group}" value="${esc(x)}"${skip.includes(x) ? "" : " checked"}><span>${esc(text)}</span></label>`;
-  return `<h2>${u.pick}</h2><div class="pick">
+  const met = q.items.filter(i => i.id in f).length;
+  const progress = met ? `<details class="mine"><summary>${u.progress(met, q.items.length)}</summary>${q.topics.map(x => {
+    const all = q.items.filter(i => i.topic === x), r = all.filter(i => f[i.id] === 1).length;
+    return all.length ? `<div class="topic"><span lang="${esc(q.lang)}">${esc(x)}</span><b>${u.rightOf(r, all.length)}</b><div><i style="width:${100 * r / all.length}%"></i></div></div>` : "";
+  }).join("")}<p class="soft">${u.progressSub}</p></details>` : "";
+  return `${progress}<h2>${u.pick}</h2><div class="pick">
+    ${wrong ? `<div class="chips"><label class="chip"><input type="checkbox" id="missed"${missed ? " checked" : ""}><span>${u.onlyMissed(wrong)}</span></label></div>` : ""}
     <fieldset><legend>${u.pickTopics}</legend><div class="chips" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></fieldset>
     <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div></fieldset>
     <fieldset><legend>${u.pickCount}</legend><div class="chips" id="sizes"></div></fieldset>
@@ -169,7 +185,7 @@ function chooser(q, u) {
 function choose(q, u) {
   let set = [], built = "";
   const refresh = () => {
-    const c = chosen(q.key), fit = Bank.fits(q, c.skip), max = Bank.count(q, fit), offer = Bank.sizes(max), n = Bank.nearest(offer, c.n), old = seen();
+    const c = chosen(q.key), fit = fitting(c), max = Bank.count(q, fit), offer = Bank.sizes(max), n = Bank.nearest(offer, c.n), old = seen(), only = $("#missed")?.checked;
     // A difficulty without items in the chosen topics cannot be chosen.
     const topical = Bank.fits(q, c.skip.filter(x => !Bank.LEVELS.includes(x)));
     app.querySelectorAll("[name=level]").forEach(e => { e.disabled = topical.length > 0 && !topical.some(i => q.items[i].difficulty === e.value); });
@@ -178,7 +194,7 @@ function choose(q, u) {
     if (html !== built) { $("#sizes").innerHTML = built = html; app.querySelectorAll("[name=size]").forEach(e => { e.onchange = () => keep({ n: +e.value }); }); }
     app.querySelectorAll("[name=size]").forEach(e => { e.checked = +e.value === n; });
     set = drawSet();
-    $("#found").textContent = max ? u.found(max, Bank.count(q, fit.filter(i => !old[q.items[i].id]))) : u.noFit;
+    $("#found").textContent = only && max ? u.missedFound(max) : max ? u.found(max, Bank.count(q, fit.filter(i => !old[q.items[i].id]))) : only && Bank.fits(q, c.skip).length ? u.noMissed : u.noFit;
     $("#found").classList.toggle("err", !max);
     $("#limit").textContent = u.timed(Bank.minutes(q, set));
     ["#p", "#e", "#g"].forEach(b => { $(b).disabled = !max; });
@@ -187,6 +203,7 @@ function choose(q, u) {
   app.querySelectorAll("[name=topic],[name=level]").forEach(e => {
     e.onchange = () => { const skip = chosen(q.key).skip.filter(x => x !== e.value); keep({ skip: e.checked ? skip : [...skip, e.value] }); };
   });
+  if ($("#missed")) $("#missed").onchange = e => keep({ missed: e.target.checked });
   refresh();
   return () => set;
 }
@@ -212,6 +229,10 @@ function save() {
   // An item counts as seen once it was answered, or shown in the review of a finished set.
   const old = seen(), now = S.order.filter(i => (S.done || S.ans[i].tries.length || S.ans[i].shown) && !(old[quiz.items[i].id] >= S.started));
   if (now.length) store.set("seen:" + quiz.key, { ...old, ...Object.fromEntries(now.map(i => [quiz.items[i].id, Date.now()])) });
+  // A redo comes right after the solution, so it does not clear a miss. An exam answer counts once it is submitted.
+  if (S.redo || S.mode === "exam" && !S.done) return;
+  const f = firsts(), news = S.order.filter(i => S.ans[i].tries.length || S.ans[i].shown || S.mode === "exam").filter(i => f[quiz.items[i].id] !== +firstRight(i));
+  if (news.length) store.set("first:" + quiz.key, { ...f, ...Object.fromEntries(news.map(i => [quiz.items[i].id, +firstRight(i)])) });
 }
 const recorded = () => recording && !quiz.key.startsWith("file:");
 function report() {
@@ -266,9 +287,9 @@ function question(keepScroll = false) {
   let note = "";
   if (!exam && a.tries.length) {
     const ok = lastTry === key;
-    note = `<div class="note pal ${ok ? "good" : "bad"}">${ok ? Game.HERO : Game.monster(i, "", Game.zoneOf(quiz, i))}<div><h3>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h3><div lang="${esc(quiz.lang)}">${render(it.options[lastTry].feedback)}</div>${end ? "" : `<p class="soft" style="margin-top:8px">${t.tryAgain}</p>`}</div></div>`;
+    note = `<div class="note pal ${ok ? "good" : "bad"}">${ok ? Game.HERO : Game.monster(i, "", Game.zoneOf(quiz, i))}<div><h2>${ok ? t.right : `${t.wrong} (${esc(label(i, lastTry))})`}</h2><div lang="${esc(quiz.lang)}">${render(it.options[lastTry].feedback)}</div>${end ? "" : `<p class="soft" style="margin-top:8px">${t.tryAgain}</p>`}</div></div>`;
   }
-  if (end) note += `<div class="note sol"><h3>${t.solution}</h3><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div>`;
+  if (end) note += `<div class="note sol"><h2>${t.solution}</h2><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div>`;
   const nav = S.order.map((j, n) => {
     const b = S.ans[j], c = exam ? (b.tries.length ? "set" : "") : !closed(j) ? "" : firstRight(j) ? "good" : "bad";
     const say = c === "good" ? t.right : c === "bad" ? t.wrong : c ? t.answered : t.noQ;
@@ -276,12 +297,13 @@ function question(keepScroll = false) {
   }).join("");
   show(`${bar(S.deadline ? `<span class="clock" role="timer" aria-label="${t.time}"></span>` : `<button class="link" id="end">${exam ? t.submit : t.finish}</button>`)}
     <div class="nav">${nav}</div><div class="wrap end">
-    <p class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}</p>
+    <h1 class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}</h1>
     <form><fieldset><legend class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</legend>${opts}</fieldset></form>
     <div id="note" aria-live="polite"></div>
     ${exam || end ? "" : `<div class="row"><button class="main" id="check" disabled>${t.check}</button><button class="link" id="show">${a.tries.length ? t.show : t.dunno}</button></div>`}
     <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.title);
   $("#note").innerHTML = note;
+  reach();
   const row = $(".nav"), here = $("[aria-current]", row);
   row.scrollLeft = here.offsetLeft - row.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
   $("form").onsubmit = e => e.preventDefault();
@@ -336,7 +358,7 @@ function finish(late = false) {
       const it = quiz.items[i], a = S.ans[i], first = a.tries[0], key = keyOf(i), ok = first === key;
       return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, of)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
         <div class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</div>${options(i, k => k === key ? ["good", ok ? t.youRight : t.correct, true, false] : k === first ? ["bad", t.yours, true, false] : ["", "", true, false]).replaceAll('name="o"', `name="r${n}"`)}
-        ${!ok && first !== undefined ? `<div class="note bad" lang="${esc(quiz.lang)}">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h3>${t.solution}</h3><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div></details>`;
+        ${!ok && first !== undefined ? `<div class="note bad" lang="${esc(quiz.lang)}">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h2>${t.solution}</h2><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div></details>`;
     }).join("")}</div>`, quiz.title);
   on("#leave", leave);
   on("#again", () => start(quiz, quiz.key));

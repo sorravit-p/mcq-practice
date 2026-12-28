@@ -1,0 +1,10 @@
+// A whole quiz of 20 questions on desktop and phone.
+const { fs, assert, chromium, U, SITE, O, X, readQuiz, sheets, g, post } = require("./common.js");
+(async()=>{const b=await chromium.launch();const errs=[];
+const open=async o=>{const c=await b.newContext(o);await c.route('**/config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export const RECORD_URL=""'}));const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));await p.goto(U+'#sample/calculus-long-th');return p};
+const ok=async(p,n)=>{const r=await p.evaluate(()=>({w:document.documentElement.scrollWidth-innerWidth,img:[...document.images].filter(i=>!i.naturalWidth).length,km:document.querySelectorAll('.katex-error').length,cut:[...document.querySelectorAll('.opt div')].filter(e=>e.scrollWidth>e.clientWidth+1).length}));if(r.w>0||r.img||r.km||r.cut)console.log('ISSUE',n,r)};
+const desk=async()=>{const p=await open({viewport:{width:820,height:1100}});await p.click('#e');const key=await p.evaluate(async()=>(await(await fetch('quizzes/sample/calculus-long-th.json')).json()).items.map(i=>i.options.findIndex(o=>o.correct)));
+ for(let n=0;n<20;n++){await ok(p,'d'+(n+1));if([0,3,4,6,7,8,12,14,15,18].includes(n))await p.screenshot({path:O+`L${n+1}.png`,fullPage:true});await p.click(`.opt:has(input[value="${key[n]}"])`);if(n<19)await p.click('#next')}
+ await p.click('#fin');await p.click('dialog button[value=y]');assert.equal(await p.textContent('.score strong'),'20/20');await ok(p,'result')};
+const phone=async()=>{const p=await open({viewport:{width:360,height:740},colorScheme:'dark'});await p.click('#p');for(let n=0;n<20;n++){await p.click('#show');await ok(p,'m'+(n+1));if([6,15,18].includes(n))await p.screenshot({path:O+`P${n+1}.png`,fullPage:true});if(n<19)await p.click('#next')}await p.click('#fin');await p.waitForSelector('.score');await ok(p,'mresult')};
+await Promise.all([desk(),phone()]);console.log('errors',errs);await b.close();console.log('LONG OK')})().catch(e=>{console.error(e);process.exit(1)})

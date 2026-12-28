@@ -33,3 +33,4 @@ img{max-width:100%;height:auto;background:#fff;border-radius:12px;display:block}
 @media(max-width:560px){.title .crowd>div:first-child,.title .crowd>div:last-child{display:none}.crowd>div{flex-basis:32%}.crowd>.heroic{flex-basis:26%}}
 .nb{white-space:nowrap}
 .title .words p{display:inline-block;margin-top:16px;font-size:18px;max-width:560px;background:#fff;border:3px solid var(--deep);border-radius:16px;padding:8px 18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

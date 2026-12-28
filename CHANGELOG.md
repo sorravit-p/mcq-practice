@@ -4,6 +4,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2026-12-28
 
+- Item banks: practise only the items missed before, and see progress by topic (kept on the device)
 - Item banks: students choose topics, difficulty and number of items; new items come first
 - Sheet summary: all versions of a bank together, and measured difficulty beside the estimate
 - Format for item banks: difficulty, time, topics, permanent ids
