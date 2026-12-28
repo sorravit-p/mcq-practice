@@ -14,6 +14,7 @@ quiz file belongs here. It shows students the answers and feedback, so do not ad
    ```
 
 4. Check and look at it: `python3 tools/build_site.py --serve`, then open http://localhost:8000.
+   The author can also open the JSON file at `https://<owner>.github.io/mcq-practice/#preview`. It stays on that device and nothing is recorded.
 5. Put the new file on `main`. The site and its list update within a few minutes.
    The link of a quiz is `https://<owner>.github.io/mcq-practice/#calculus-1/derivatives`.
 

@@ -5,7 +5,7 @@ const T = {
   en: {
     head: "Practise before the exam", sub: "Answer, see why an answer is wrong, and try again.", other: "ภาษาไทย",
     none: "No quizzes have been added yet.", q: n => `${n} question${n === 1 ? "" : "s"}`, min: n => `about ${n} min`, last: "Last score",
-    open: "Open a quiz file", openSub: "Choose a .json quiz file, or drop it here. It stays on your device.",
+    preview: "Preview a quiz", open: "Open a quiz file", openSub: "Choose a .json quiz file, or drop it here. It stays on your device.",
     badFile: "This is not a quiz file that this page can read.", noQuiz: "This quiz could not be loaded. Check the link or your connection.", home: "All quizzes",
     practice: "Practice", practiceSub: "Feedback after each question. Try again until you get it; your score counts first answers.",
     exam: "Exam", examSub: "No feedback until you submit the whole paper.", timed: n => `Stop after ${n} minutes`,
@@ -23,7 +23,7 @@ const T = {
   th: {
     head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", other: "English",
     none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
-    open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
+    preview: "ดูตัวอย่างข้อสอบ", open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
     badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
     practice: "โหมดฝึก", practiceSub: "ดูคำอธิบายหลังตอบแต่ละข้อ ลองใหม่ได้จนถูก คะแนนนับจากคำตอบแรก",
     exam: "โหมดสอบ", examSub: "ไม่แสดงเฉลยจนกว่าจะส่งข้อสอบทั้งชุด", timed: n => `หมดเวลาเมื่อครบ ${n} นาที`,
@@ -78,13 +78,24 @@ async function home(message = "") {
     const last = store.get("last:" + q.path);
     return `<a class="quiz" href="#${esc(q.path)}"><b>${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<span>${u.last}<br>${last.right}/${last.of}</span>` : ""}</a>`;
   }).join("")}`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
-  <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, "MCQ practice");
+  <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
+  </div>`, "MCQ practice");
   on("#lang", () => { store.set("lang", lang === "en" ? "th" : "en"); home(); });
+}
+/* #preview: the lecturer opens a quiz file before it is published. Students are not sent here. */
+function preview(message = "") {
+  visit++;
+  quiz = S = null;
+  const u = T[ui()];
+  show(`<div class="wrap end"><div class="row"><button class="link" id="home">${u.home}</button></div><h1 tabindex="-1">${u.preview}</h1>
+  <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, u.preview);
+  on("#home", () => { location.hash = ""; });
   $("#file").onchange = e => openFile(e.target.files[0]);
   const drop = $(".drop");
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); openFile(e.dataTransfer.files[0]); };
+  focusHead();
 }
 const readable = q => q && q.format === "mcq-practice/1" && Array.isArray(q.labels) && Array.isArray(q.items) && q.items.length > 0 &&
   q.items.every(i => i && typeof i.stem === "string" && Array.isArray(i.options) && i.options.length <= q.labels.length && i.options.filter(o => o && o.correct === true).length === 1);
@@ -94,13 +105,14 @@ async function openFile(file) {
   let q = null;
   try { q = JSON.parse(await file.text()); } catch { /* reported below */ }
   if (mine !== visit) return;
-  if (!readable(q)) return home("badFile");
+  if (!readable(q)) return preview("badFile");
   start(q, "file:" + q.revision);
 }
 
 /* Start */
 async function route() {
   const path = decodeURIComponent(location.hash.slice(1));
+  if (path === "preview") return preview();
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(path)) return home();
   const mine = ++visit;
   let q = null;
@@ -112,7 +124,7 @@ function start(q, key) {
   quiz = q; quiz.key = key; S = null;
   const u = T[ui()], saved = store.get("run:" + key);
   const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
-  show(`<div class="wrap end"><div class="row" style="justify-content:space-between"><button class="link" id="home">${u.home}</button><button class="link" id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div><p class="soft">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
+  show(`<div class="wrap end"><div class="row" style="justify-content:space-between"><button class="link" id="home">${key.startsWith("file:") ? u.preview : u.home}</button><button class="link" id="lang" lang="${ui() === "en" ? "th" : "en"}">${u.other}</button></div><p class="soft">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
     ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
@@ -127,7 +139,7 @@ function start(q, key) {
   on("#e", () => begin("exam", undefined, $("#timed")?.checked));
   focusHead();
 }
-function leave() { if (location.hash) location.hash = ""; else home(); }
+function leave() { if (quiz?.key.startsWith("file:")) preview(); else if (location.hash) location.hash = ""; else home(); }
 function begin(mode, only, timed) {
   const all = only || quiz.items.map((_, i) => i);
   S = {
