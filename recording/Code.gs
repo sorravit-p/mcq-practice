@@ -130,38 +130,44 @@ function summarise(rows, quizzes) {
   const latest = {};
   rows.forEach(r => { const o = latest[r[3]]; if (!o || r[4] > o[4]) latest[r[3]] = r; });
   const attempts = Object.keys(latest).map(k => latest[k]).sort((a, b) => new Date(a[1]) - new Date(b[1]));
+  // A bank grows, and its items keep their ids: all its versions are counted together.
+  const isBank = path => !!(quizzes[path] && quizzes[path].bank), name = r => r[5] + (isBank(r[5]) ? "" : " " + r[6]);
   const groups = {};
-  attempts.forEach(r => { (groups[r[5] + " " + r[6]] = groups[r[5] + " " + r[6]] || []).push(r); });
+  attempts.forEach(r => { (groups[name(r)] = groups[name(r)] || []).push(r); });
   const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "";
   const middle = a => { if (!a.length) return ""; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const count = (list, f) => list.filter(f).length;
+  const level = share => share >= 0.7 ? "easy" : share >= 0.4 ? "moderate" : "hard";   // as in FORMAT.md
 
-  const top = [["course", "quiz", "version", "browsers", "attempts", "of these, games", "finished", "redos of missed questions", "median minutes (finished)", "average score (first attempts, whole quiz finished)", "last used"]];
-  const low = [["course", "quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers"]];
+  const top = [["course", "quiz", "version", "browsers", "attempts", "of these, games", "finished", "redos of missed questions", "median minutes (finished)", "average score (first attempts, whole quiz finished; bank: all first answers)", "last used"]];
+  const low = [["course", "quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers", "difficulty (estimate)", "difficulty (measured, from 20 students)"]];
   Object.keys(groups).sort().forEach(g => {
-    const all = groups[g], path = all[0][5], version = all[0][6];
+    const all = groups[g], path = all[0][5], bank = isBank(path), version = bank ? "all" : all[0][6];
     const course = quizzes[path] ? quizzes[path].course : "";
     const full = all.filter(r => r[7] !== "redo"), done = full.filter(r => r[9] === true);
     const seen = {}, firsts = full.filter(r => !seen[r[2]] && (seen[r[2]] = true));
     const size = Math.max.apply(null, all.map(r => r[12]).concat(quizzes[path] && "v" + quizzes[path].revision === version ? quizzes[path].items.length : 0));
     const firstDone = firsts.filter(r => r[9] === true && r[12] === size);
     const people = {}; all.forEach(r => { people[r[2]] = true; });
-    const mean = firstDone.length ? firstDone.reduce((s, r) => s + r[11] / r[12], 0) / firstDone.length : null;
+    const met = {}, fresh = [];
+    full.forEach(r => JSON.parse(r[13]).forEach(a => {
+      if (!met[r[2] + " " + a[0]]) fresh.push(a);
+      met[r[2] + " " + a[0]] = true;
+    }));
+    const mean = bank ? (fresh.length ? count(fresh, a => a[2][0] === a[1]) / fresh.length : null) : firstDone.length ? firstDone.reduce((s, r) => s + r[11] / r[12], 0) / firstDone.length : null;
     top.push([course, path, version, Object.keys(people).length, full.length, count(full, r => r[7] === "game"), done.length, all.length - full.length,
       done.length ? Math.round(middle(done.map(r => r[10])) / 6) / 10 : "", mean === null ? "" : Math.round(100 * mean) + "%", new Date(Math.max.apply(null, all.map(r => +new Date(r[1]))))]);
 
-    const items = {}, order = [], met = {};
-    full.forEach(r => JSON.parse(r[13]).forEach(a => {
-      if (met[r[2] + " " + a[0]]) return;
-      met[r[2] + " " + a[0]] = true;
+    const items = {}, order = [];
+    fresh.forEach(a => {
       if (!items["_" + a[0]]) { items["_" + a[0]] = []; order.push(a[0]); }
       items["_" + a[0]].push(a);
-    }));
-    const quiz = quizzes[path] && "v" + quizzes[path].revision === version ? quizzes[path] : null;
+    });
+    const quiz = bank || quizzes[path] && "v" + quizzes[path].revision === version ? quizzes[path] : null;
     if (quiz) { const place = quiz.items.map(i => i.id); order.sort((a, b) => place.indexOf(a) - place.indexOf(b)); }
     order.forEach(id => {
       const list = items["_" + id], key = list[0][1], item = quiz && quiz.items.filter(i => i.id === id)[0];
-      const name = k => quiz && quiz.labels[k - 1] ? quiz.labels[k - 1] : "option " + k;
+      const letter = k => quiz && quiz.labels[k - 1] ? quiz.labels[k - 1] : "option " + k;
       const chosen = {};
       list.forEach(a => { if (a[2][0]) chosen[a[2][0]] = (chosen[a[2][0]] || 0) + 1; });
       const wrong = Object.keys(chosen).map(Number).filter(k => k !== key).sort((a, b) => chosen[b] - chosen[a] || a - b)[0];
@@ -169,8 +175,9 @@ function summarise(rows, quizzes) {
       const option = item && wrong && item.options[wrong - 1];
       low.push([course, path, version, id, item ? item.topic : "", list.length, pct(count(list, a => a[2][0] === key), list.length), pct(count(list, a => !a[2][0]), list.length),
         pct(count(missed, a => a[2].slice(1).indexOf(key) >= 0), missed.length),
-        wrong ? name(wrong) + (option ? ": " + option.text.slice(0, 300) : "") : "", wrong ? pct(chosen[wrong], list.length) : "", option ? option.feedback.slice(0, 1000) : "",
-        Object.keys(chosen).map(Number).sort((a, b) => a - b).map(k => name(k) + (k === key ? " (correct)" : "") + ": " + chosen[k]).join(", ")]);
+        wrong ? letter(wrong) + (option ? ": " + option.text.slice(0, 300) : "") : "", wrong ? pct(chosen[wrong], list.length) : "", option ? option.feedback.slice(0, 1000) : "",
+        Object.keys(chosen).map(Number).sort((a, b) => a - b).map(k => letter(k) + (k === key ? " (correct)" : "") + ": " + chosen[k]).join(", "),
+        item && item.difficulty || "", list.length < 20 ? "" : level(count(list, a => a[2][0] === key) / list.length)]);
     });
   });
   return { quizzes: top, questions: low };

@@ -7,11 +7,9 @@ There are two kinds of file:
 
 | | **Item bank** (preferred) | **Fixed quiz** |
 |---|---|---|
-| What it is | many items of one course; students will choose topics, difficulty and how many | one set, always shown whole |
+| What it is | many items of one course; students choose topics, difficulty and how many | one set, always shown whole |
 | In the paper file | `"bank": True` | leave `bank` out |
 | Each item needs | a permanent `id`, `topic`, `difficulty`, `minutes` | `topic` |
-
-> The choice of topics, difficulty and number is the next step on the site (ROADMAP.md). Until then a bank is shown whole.
 
 ## Steps
 
@@ -53,10 +51,10 @@ PAPER = {
 
 | Field | Meaning |
 |---|---|
-| `id` | Permanent name of the item: letters, digits, `.`, `_`, `-`; at most 40. **Never change or reuse it**, also when items are added or removed: results are recorded under it. |
+| `id` | Permanent name of the item: letters, digits, `.`, `_`, `-`; at most 40. **Never change or reuse it**, also when items are added or removed: results are recorded under it. A corrected typing error keeps the id; a question or option that now means something else, or options in a new order, need a new id. |
 | `topic` | One entry of `topics`. Use 3 to 8 topics that a student would recognise from the course, not learning-outcome codes. |
 | `difficulty` | `easy`, `moderate` or `hard`: how many students of this course would succeed (about 70 % or more, 40 to 70 %, below 40 %). Hard means a harder decision, not longer arithmetic. |
-| `minutes` | Time a typical student needs, from the steps they write (1 to 1.5 minutes per step, plus reading). Exam mode will add these up. |
+| `minutes` | Time a typical student needs, from the steps they write (1 to 1.5 minutes per step, plus reading). Exam mode adds these up for its time limit. |
 | `group` | Optional. The same short name for items that must not appear together: variants of one idea, or an item that helps to answer another. |
 | `keep_order` | `True` when the options must not be shuffled: ordered numbers, "does not exist" at the end. |
 | `figure`, `figure_alt` | Picture below the stem, and its description. |
@@ -97,4 +95,4 @@ Pictures: `![what it shows](figure.svg)`, relative to the paper file (SVG or PNG
 feedback or a solution. The converter puts them inside the quiz file, so keep each below about 200 KB. Draw graphs from their formula, look at every
 picture once, and describe what a student needs from it without giving the answer.
 
-More examples (fixed quizzes): `examples/`. Their figures come from `examples/make_figures.py`.
+More examples: `examples/` (`sample-bank-th.py` is a bank). Their figures come from `examples/make_figures.py`.

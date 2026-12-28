@@ -97,9 +97,17 @@ def main():
     q = convert(P, a.paper.resolve().parent, a.course)
     if bad := problems(q):
         sys.exit("ERROR: no file written.\n" + "\n".join("  " + b for b in bad))
+    try:
+        old = {i["id"]: i.get("rev") for i in json.loads(a.out.read_text(encoding="utf-8"))["items"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        old = {}
+    changed = [i["id"] for i in q["items"] if old.get(i["id"]) and old[i["id"]] != i["rev"]] if q.get("bank") else []
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(q, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{a.out}: {len(q['items'])} items, revision {q['revision']}")
+    if changed:
+        print("Changed since the last version of this file: " + ", ".join(changed) + "\n  A corrected typing error is fine. If the question or an option means something else now, or options moved, "
+              "give the item a new id, or old and new results will be mixed.")
     if q.get("topics"):
         print("\n".join(coverage(q)))
     print("This file is public once pushed. It contains the answers and feedback, and no other lecturer notes.")

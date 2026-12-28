@@ -29,7 +29,7 @@ def main():
         bad += [f"{rel}: {x}" for x in found]
         if not found:
             catalogue.append({"path": rel.with_suffix("").as_posix(), "title": q["title"], "course": q["course"],
-                              "lang": q["lang"], "minutes": q.get("minutes"), "count": len(q["items"]), "revision": q["revision"]})
+                              "lang": q["lang"], "minutes": q.get("minutes"), "count": len(q["items"]), "bank": q.get("bank", False), "revision": q["revision"]})
     if bad:
         sys.exit("The site was not built:\n" + "\n".join("  " + b for b in bad))
     if files and subprocess.run(["node", ROOT / "tools/check_math.mjs", *files]).returncode:

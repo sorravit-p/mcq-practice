@@ -1,6 +1,7 @@
 import { render, esc } from "./render.mjs";
 import { recording, code, send, flush } from "./record.mjs";
 import * as Game from "./game.mjs";
+import * as Bank from "./bank.mjs";
 
 const T = {
   en: {
@@ -24,6 +25,9 @@ const T = {
   },
   th: {
     head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", other: "English",
+    pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
+    level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
+    found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อและหนึ่งระดับ",
     none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
     preview: "ดูตัวอย่างข้อสอบ", open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
     badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
@@ -81,7 +85,7 @@ async function home(message = "") {
   show(`${Game.poster(0, "title", [1, 9, 4, 14], `<div class="words"><h1>${u.head}</h1><p>${u.sub}</p></div>`)}
   <div class="wrap end">${list.length ? courses.map((c, n) => `<h2>${esc(c)}</h2><div class="list">${list.filter(q => q.course === c).map((q, m) => {
     const last = store.get("last:" + q.path), z = n % 4;
-    return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5 + m, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(q.title)}</b><small>${u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<em>${u.last} ${last.right}/${last.of}</em>` : ""}</span></a>`;
+    return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5 + m, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(q.title)}</b><small>${q.bank ? u.inBank(q.count) : u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<em>${u.last} ${last.right}/${last.of}</em>` : ""}</span></a>`;
   }).join("")}</div>`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
   <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
   </div>`, "MCQ practice");
@@ -101,7 +105,7 @@ function preview(message = "") {
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); openFile(e.dataTransfer.files[0]); };
   focusHead();
 }
-const readable = q => q && q.format === "mcq-practice/1" && Array.isArray(q.labels) && Array.isArray(q.items) && q.items.length > 0 &&
+const readable = q => q && q.format === "mcq-practice/1" && Array.isArray(q.labels) && Array.isArray(q.items) && q.items.length > 0 && (!q.bank || Array.isArray(q.topics)) &&
   q.items.every(i => i && typeof i.stem === "string" && Array.isArray(i.options) && i.options.length <= q.labels.length && i.options.filter(o => o && o.correct === true).length === 1);
 async function openFile(file) {
   if (!file) return;
@@ -132,27 +136,65 @@ function start(q, key) {
   const z = Game.zoneOf(q, q.items.length - 1);
   show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? u.preview : u.home}</button></div>`)}
     <div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
-    <p class="soft" style="margin-top:10px">${u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
+    <p class="soft" style="margin-top:10px">${q.bank ? u.inBank(q.items.length) : u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
     ${q.intro ? `<div class="note sol"><h3>${u.instructions}</h3><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button></div>` : ""}
-    <div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><div class="in"><h2>${u.practice}</h2><p>${u.practiceSub}</p><div class="do"><button class="${old ? "" : "main"}" id="p">${u.startP}</button></div></div></section>
-    <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><div class="in"><h2>${u.exam}</h2><p>${u.examSub}</p><div class="do">${q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked>${u.timed(q.minutes)}</label>` : ""}<button class="${old ? "" : "main"}" id="e">${u.startE}</button></div></div></section>
+    ${q.bank ? chooser(q, u) : ""}<div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><div class="in"><h2>${u.practice}</h2><p>${u.practiceSub}</p><div class="do"><button class="${old ? "" : "main"}" id="p">${u.startP}</button></div></div></section>
+    <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><div class="in"><h2>${u.exam}</h2><p>${u.examSub}</p><div class="do">${q.bank || q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked><span id="limit">${q.bank ? "" : u.timed(q.minutes)}</span></label>` : ""}<button class="${old ? "" : "main"}" id="e">${u.startE}</button></div></div></section>
     <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}${Game.monster(5, "happy", 3)}</div><div class="in"><h2>${u.game}</h2><p>${u.gameSub}</p><div class="do">${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}<button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button></div></div></section></div>
     ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
   if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
   on("#resume", () => { S = old; question(); });
   on("#g", () => game()); on("#gg", () => game(oldGame));
-  on("#p", () => begin("practice"));
-  on("#e", () => begin("exam", undefined, $("#timed")?.checked));
+  const set = q.bank ? choose(q, u) : () => q.items.map((_, i) => i);
+  on("#p", () => begin("practice", set()));
+  on("#e", () => begin("exam", set(), { timed: $("#timed")?.checked }));
   focusHead();
 }
+/* The choice of a set from a bank: topics, difficulty, number. It is remembered for the next visit. */
+const chosen = key => { const c = store.get("choice:" + key); return { skip: Array.isArray(c?.skip) ? c.skip : [], n: Number(c?.n) || 10 }; };
+const seen = () => store.get("seen:" + quiz.key) || {};
+const drawSet = () => { const c = chosen(quiz.key), fit = Bank.fits(quiz, c.skip); return Bank.draw(quiz, fit, Bank.nearest(Bank.sizes(Bank.count(quiz, fit)), c.n), seen()); };
+function chooser(q, u) {
+  const skip = chosen(q.key).skip;
+  const chip = (group, x, text) => `<label class="chip"><input type="checkbox" name="${group}" value="${esc(x)}"${skip.includes(x) ? "" : " checked"}><span>${esc(text)}</span></label>`;
+  return `<h2>${u.pick}</h2><div class="pick">
+    <fieldset><legend>${u.pickTopics}</legend><div class="chips" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></fieldset>
+    <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div></fieldset>
+    <fieldset><legend>${u.pickCount}</legend><div class="chips" id="sizes"></div></fieldset>
+    <p id="found" role="status"></p></div><h2>${u.way}</h2>`;
+}
+/** Connects the chooser. Returns a function that gives the drawn set. */
+function choose(q, u) {
+  let set = [], built = "";
+  const refresh = () => {
+    const c = chosen(q.key), fit = Bank.fits(q, c.skip), max = Bank.count(q, fit), offer = Bank.sizes(max), n = Bank.nearest(offer, c.n), old = seen();
+    // A difficulty without items in the chosen topics cannot be chosen.
+    const topical = Bank.fits(q, c.skip.filter(x => !Bank.LEVELS.includes(x)));
+    app.querySelectorAll("[name=level]").forEach(e => { e.disabled = topical.length > 0 && !topical.some(i => q.items[i].difficulty === e.value); });
+    $("#sizes").parentElement.hidden = !max;
+    const html = offer.map(x => `<label class="chip"><input type="radio" name="size" value="${x}"><span>${x}</span></label>`).join("");
+    if (html !== built) { $("#sizes").innerHTML = built = html; app.querySelectorAll("[name=size]").forEach(e => { e.onchange = () => keep({ n: +e.value }); }); }
+    app.querySelectorAll("[name=size]").forEach(e => { e.checked = +e.value === n; });
+    set = drawSet();
+    $("#found").textContent = max ? u.found(max, Bank.count(q, fit.filter(i => !old[q.items[i].id]))) : u.noFit;
+    $("#found").classList.toggle("err", !max);
+    $("#limit").textContent = u.timed(Bank.minutes(q, set));
+    ["#p", "#e", "#g"].forEach(b => { $(b).disabled = !max; });
+  };
+  const keep = change => { store.set("choice:" + q.key, { ...chosen(q.key), ...change }); refresh(); };
+  app.querySelectorAll("[name=topic],[name=level]").forEach(e => {
+    e.onchange = () => { const skip = chosen(q.key).skip.filter(x => x !== e.value); keep({ skip: e.checked ? skip : [...skip, e.value] }); };
+  });
+  refresh();
+  return () => set;
+}
 function leave() { if (quiz?.key.startsWith("file:")) preview(); else if (location.hash) location.hash = ""; else home(); }
-function begin(mode, only, timed) {
-  const all = only || quiz.items.map((_, i) => i);
+function begin(mode, all, { timed = false, redo = false } = {}) {
   S = {
-    id: code(), spent: 0, revision: quiz.revision, mode, redo: !!only, order: quiz.shuffle_items ? shuffled(all) : all, pos: 0, started: Date.now(),
-    deadline: timed ? Date.now() + quiz.minutes * 60000 : null, done: false,
+    id: code(), spent: 0, revision: quiz.revision, mode, redo, order: quiz.shuffle_items && !quiz.bank ? shuffled(all) : all, pos: 0, started: Date.now(),
+    deadline: timed ? Date.now() + (quiz.bank ? Bank.minutes(quiz, all) : quiz.minutes) * 60000 : null, done: false,
     ans: Object.fromEntries(all.map(i => {
       const o = quiz.items[i].options.map((_, k) => k);
       return [i, { opts: quiz.shuffle_options && !quiz.items[i].keep_order ? shuffled(o) : o, tries: [], shown: false }];
@@ -166,6 +208,10 @@ const runKey = () => (S.mode === "game" ? "game:" : "run:") + quiz.key;
 function save() {
   if (since !== null) { S.spent = (S.spent || 0) + Math.min(Date.now() - since, 600000); since = Date.now(); }
   store.set(runKey(), S);
+  if (!quiz.bank) return;
+  // An item counts as seen once it was answered, or shown in the review of a finished set.
+  const old = seen(), now = S.order.filter(i => (S.done || S.ans[i].tries.length || S.ans[i].shown) && !(old[quiz.items[i].id] >= S.started));
+  if (now.length) store.set("seen:" + quiz.key, { ...old, ...Object.fromEntries(now.map(i => [quiz.items[i].id, Date.now()])) });
 }
 const recorded = () => recording && !quiz.key.startsWith("file:");
 function report() {
@@ -180,13 +226,13 @@ function pause() { if (S && since !== null) { save(); since = null; report(); } 
 function game(old) {
   if (old) { S = old; since = Date.now(); }
   Game.open({
-    app, quiz, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
+    app, quiz, drawSet: quiz.bank ? drawSet : null, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
     show: html => show(html, quiz.title, true),
     create: state => { S = { id: code(), spent: 0, revision: quiz.revision, mode: "game", redo: false, started: Date.now(), deadline: null, done: false, ...state }; since = Date.now(); save(); return S; },
     save,
     done: () => {
       S.done = true; save(); since = null; report();
-      if (S.order.length === quiz.items.length) store.set("last:" + quiz.key, { right: S.order.filter(firstRight).length, of: S.order.length });
+      if (quiz.bank || S.order.length === quiz.items.length) store.set("last:" + quiz.key, { right: S.order.filter(firstRight).length, of: S.order.length });
     },
     exit: () => { pause(); start(quiz, quiz.key); }
   }, old);
@@ -275,15 +321,17 @@ function finish(late = false) {
   const right = S.order.filter(firstRight).length, of = S.order.length, exam = S.mode === "exam";
   if (!S.redo) store.set("last:" + quiz.key, { right, of });
   const later = exam ? 0 : S.order.filter(i => !firstRight(i) && solved(i)).length, missed = S.order.filter(i => !firstRight(i));
-  const topics = [...new Set(S.order.map(i => quiz.items[i].topic).filter(Boolean))];
+  const bars = (title, name, list) => list.length ? `<h2>${title}</h2>${list.map(([x, say]) => {
+    const g = S.order.filter(i => quiz.items[i][name] === x), r = g.filter(firstRight).length;
+    return `<div class="topic"><span>${esc(say)}</span><b>${r}/${g.length}</b><div><i style="width:${100 * r / g.length}%"></i></div></div>`;
+  }).join("")}` : "";
+  const has = name => [...new Set(S.order.map(i => quiz.items[i][name]).filter(Boolean))];
+  const topics = quiz.bank ? quiz.topics.filter(x => has("topic").includes(x)) : has("topic");
   show(`${Game.poster(3, "strip", missed.length ? [6, 11] : [6, 11, 4, 9], `<div class="hud"><button id="leave">${t.home}</button></div>`)}<div class="wrap end"><h1 tabindex="-1" style="margin-top:26px">${S.redo ? t.redoResult : t.result}</h1>${late ? `<p class="err">${t.timeUp}</p>` : ""}
     <div class="score"><strong>${right}/${of}</strong><span>${exam ? t.correctN : t.firstTry} (${Math.round(100 * right / of)}%)</span></div>
     <p>${missed.length ? "" : t.all}${later ? t.later(later) : ""}</p>
-    <div class="row">${missed.length ? `<button class="main" id="redo">${t.redo(missed.length)}</button>` : ""}<button id="again">${t.again}</button></div>
-    ${topics.length ? `<h2>${t.topics}</h2>${topics.map(x => {
-      const g = S.order.filter(i => quiz.items[i].topic === x), r = g.filter(firstRight).length;
-      return `<div class="topic"><span>${esc(x)}</span><b>${r}/${g.length}</b><div><i style="width:${100 * r / g.length}%"></i></div></div>`;
-    }).join("")}` : ""}
+    <div class="row">${missed.length ? `<button class="main" id="redo">${t.redo(missed.length)}</button>` : ""}<button id="again">${quiz.bank ? t.newSet : t.again}</button></div>
+    ${bars(t.topics, "topic", topics.map(x => [x, x]))}${quiz.bank ? bars(t.levels, "difficulty", Bank.LEVELS.filter(x => has("difficulty").includes(x)).map(x => [x, t.level[x]])) : ""}
     <h2>${t.review}</h2>${S.order.map((i, n) => {
       const it = quiz.items[i], a = S.ans[i], first = a.tries[0], key = keyOf(i), ok = first === key;
       return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, of)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
@@ -292,7 +340,7 @@ function finish(late = false) {
     }).join("")}</div>`, quiz.title);
   on("#leave", leave);
   on("#again", () => start(quiz, quiz.key));
-  on("#redo", () => begin("practice", missed));
+  on("#redo", () => begin("practice", missed, { redo: true }));
   focusHead();
 }
 

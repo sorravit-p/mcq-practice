@@ -6,11 +6,11 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 
 - [x] Format: topic, difficulty, time, permanent item ids, twins that are never drawn together (FORMAT.md)
 - [ ] First bank of a real course
-- [ ] Start page of a bank: choose topics (one or more), difficulty (mixed by default) and number of items. Show how many items fit, and never offer an empty choice
-- [ ] Draw items the student has not seen first; never two of one `group`
-- [ ] Exam mode: time is the sum of the chosen items
-- [ ] Game mode: choose the difficulty
-- [ ] Recording: results by item over all versions of a bank (`rev` marks a changed item), and success by difficulty, to correct the estimates
+- [x] Start page of a bank: choose topics, difficulty (mixed by default) and number of items, for all three modes. It shows how many items fit
+- [x] Draw items the student has not seen first; never two of one `group`
+- [x] Exam mode: time is the sum of the chosen items
+- [x] Recording: results by item over all versions of a bank, and the measured difficulty beside the estimate
+- [ ] Replace the sample quizzes by real ones
 
 ## Ideas
 

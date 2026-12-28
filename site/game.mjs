@@ -63,16 +63,16 @@ const top = () => { const h = app.querySelector("[tabindex='-1']"); h?.focus({ p
 
 function title() {
   G = null;
-  const n = quiz.items.length, pick = [Math.min(1, n - 1), 6 % n, 9 % n, 15 % n];
+  const n = ctx.drawSet ? ctx.drawSet().length : quiz.items.length, all = quiz.items.length, pick = [Math.min(1, all - 1), 6 % all, 9 % all, 15 % all];
   draw(t => `<div class="scene title" style="--sky:${SKY[1]}">${land(1)}<div class="hud"><button id="back">${t.leave}</button></div>
     <div class="words"><h1 tabindex="-1">${t.name.replace(/(มอนสเตอร์|Mistake)/, "$1<wbr>").replace(/^(.*)<wbr>(.*)$/, `<span class="nb">$1</span> <span class="nb">$2</span>`)}</h1><p>${nb(t.rule)}</p></div>
     <div class="crowd">${pick.slice(0, 2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .5}s">${monster(i)}</div>`).join("")}<div class="heroic">${HERO}</div>${pick.slice(2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .7 + .3}s">${monster(i)}</div>`).join("")}</div></div>
-    <div class="start"><div class="row">${n > 5 ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div><p>${nb(t.note)}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
+    <div class="start"><div class="row">${n > 5 && !ctx.drawSet ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div><p>${nb(t.note)}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
   on("#back", ctx.exit);
   on("#five", () => begin(5)); on("#all", () => begin(n));
 }
 function begin(n) {
-  const list = mix(quiz.items.map((_, i) => i)).slice(0, n).sort((a, b) => a - b);
+  const list = ctx.drawSet ? ctx.drawSet() : mix(quiz.items.map((_, i) => i)).slice(0, n).sort((a, b) => a - b);
   // ans has the same shape as in the other modes, so that recording is shared. A try of -1 means "I don't know".
   G = ctx.create({ order: list, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
   meet();
