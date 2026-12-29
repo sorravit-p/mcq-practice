@@ -40,6 +40,8 @@ def main():
         subprocess.run(build, check=True, stdout=subprocess.DEVNULL)
         listed = {q["path"] for q in json.loads((copy / "_site/catalogue.json").read_text(encoding="utf-8"))}
         assert listed == {f"sample/{name}" for name, _ in QUIZZES.values()} - {"sample/matrices-th"}, "hidden quiz on the home page"
+        every = {q["path"]: q["hidden"] for q in json.loads((copy / "_site/teacher.json").read_text(encoding="utf-8"))}
+        assert every == {f"sample/{name}": name == "matrices-th" for name, _ in QUIZZES.values()}, "the page for teachers lists every quiz"
         assert (copy / "_site/quizzes/sample/matrices-th.json").is_file(), "a hidden quiz must still open by its link"
         server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(copy / "_site")))
         threading.Thread(target=server.serve_forever, daemon=True).start()

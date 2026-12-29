@@ -4,6 +4,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2026-12-29
 
+- New page for teachers at `#teacher`: every quiz with all its questions, answers and explanations, to filter, print or try. A quiz file can be opened there, checked and taken to GitHub for publishing. It replaces the preview page; the old link still works
 - New item bank for upper secondary school: sequences and series, 85 items in 7 topics and 14 challenges with hints. Its start page says that it is not a real exam
 - The sample quizzes are no longer on the home page. Their links still work
 - First real item bank: MAT67-102 Calculus 2, 85 items in 6 topics

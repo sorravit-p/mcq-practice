@@ -16,7 +16,7 @@ HIDDEN = ROOT / "quizzes" / "hidden.txt"  # one course or course/name per line: 
 
 
 def main():
-    bad, catalogue = [], []
+    bad, entries = [], []
     files = sorted(p for p in (ROOT / "quizzes").rglob("*") if p.is_file() and not p.name.startswith(".") and p != HIDDEN)
     lines = [x.split("#")[0].strip() for x in HIDDEN.read_text(encoding="utf-8").splitlines()] if HIDDEN.exists() else []
     hidden = {x for x in lines if x}
@@ -34,9 +34,10 @@ def main():
             continue
         found = problems(q)
         bad += [f"{rel}: {x}" for x in found]
-        if not found and not hidden & {rel.parts[0], rel.with_suffix("").as_posix()}:
-            catalogue.append({"path": rel.with_suffix("").as_posix(), "title": q["title"], "course": q["course"],
-                              "lang": q["lang"], "minutes": q.get("minutes"), "count": len(q["items"]), "bank": q.get("bank", False), "revision": q["revision"]})
+        if not found:
+            entries.append({"path": rel.with_suffix("").as_posix(), "title": q["title"], "course": q["course"],
+                            "lang": q["lang"], "minutes": q.get("minutes"), "count": len(q["items"]), "bank": q.get("bank", False), "revision": q["revision"],
+                            "hidden": bool(hidden & {rel.parts[0], rel.with_suffix("").as_posix()})})
     if bad:
         sys.exit("The site was not built:\n" + "\n".join("  " + b for b in bad))
     if files and subprocess.run(["node", ROOT / "tools/check_math.mjs", *files]).returncode:
@@ -48,6 +49,8 @@ def main():
         to = out / "quizzes" / f.relative_to(ROOT / "quizzes")
         to.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(f, to)
+    catalogue = [{k: v for k, v in e.items() if k != "hidden"} for e in entries if not e["hidden"]]
+    (out / "teacher.json").write_text(json.dumps(entries, ensure_ascii=False, indent=1), encoding="utf-8")  # for #teacher, with the hidden ones
     (out / "catalogue.json").write_text(json.dumps(catalogue, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"_site/ built: {len(catalogue)} quizzes on the home page, {len(files) - len(catalogue)} hidden")
     if "--serve" in sys.argv:

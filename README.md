@@ -4,6 +4,7 @@ A website where students practise multiple-choice questions, with feedback on ea
 
 - **Plans and history:** [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md).
 - **Add a quiz:** see [FORMAT.md](FORMAT.md). A finished quiz file can also be uploaded on GitHub into `quizzes/<course>/`.
+- **See every question with its answers:** open `#teacher` on the site. The home page does not link to it, but anyone with the link can open it. A new quiz file can be checked and published from there by someone who may change this repository.
 - **Hide a quiz:** add its course, or `course/name`, to `quizzes/hidden.txt`. It leaves the home page, but its link still works.
 - **Remove a quiz:** delete its file. It stays visible in the repository's history.
 - **First publication:** Settings → Pages → Source: *GitHub Actions*. After that, every change on `main` is checked and published. If a file has an error, the old site stays online and the Actions tab says what is wrong.

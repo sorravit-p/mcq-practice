@@ -1,5 +1,6 @@
 import { render, esc } from "./render.mjs";
 import { recording, code, send, flush } from "./record.mjs";
+import * as Teacher from "./teacher.mjs";
 import * as Game from "./game.mjs";
 import * as Bank from "./bank.mjs";
 
@@ -7,7 +8,7 @@ const T = {
   en: {
     head: "Practise before the exam", sub: "Answer, see why an answer is wrong, and try again.", other: "ภาษาไทย",
     none: "No quizzes have been added yet.", q: n => `${n} question${n === 1 ? "" : "s"}`, min: n => `about ${n} min`, last: "Last score",
-    preview: "Preview a quiz", open: "Open a quiz file", openSub: "Choose a .json quiz file, or drop it here. It stays on your device.",
+    open: "Open a quiz file", openSub: "Choose a .json quiz file, or drop it here. It stays on your device.",
     badFile: "This is not a quiz file that this page can read.", noQuiz: "This quiz could not be loaded. Check the link or your connection.", home: "All quizzes",
     practice: "Practice", practiceSub: "Feedback after each question. Try again until you get it; your score counts first answers.",
     exam: "Exam", examSub: "No feedback until you submit the whole paper.", timed: n => `Stop after ${n} minutes`,
@@ -33,7 +34,7 @@ const T = {
     progress: (n, of) => `ความก้าวหน้าของคุณ: ทำแล้ว ${n} จาก ${of} ข้อ`, progressSub: "แถบสีเหลืองคือข้อที่ตอบถูกตั้งแต่ครั้งแรกในการทำครั้งล่าสุด ข้อมูลนี้อยู่ในเบราว์เซอร์นี้เท่านั้น", rightOf: (r, of) => `ถูก ${r} จาก ${of}`,
     unfinished: (mode, n, of) => `${mode}: ตอบแล้ว ${n} จาก ${of} ข้อ`,
     none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
-    preview: "ดูตัวอย่างข้อสอบ", open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
+    open: "เปิดไฟล์ข้อสอบ", openSub: "เลือกไฟล์ข้อสอบ .json หรือลากมาวางที่นี่ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น",
     badFile: "ไฟล์นี้ไม่ใช่ไฟล์ข้อสอบที่หน้านี้อ่านได้", noQuiz: "โหลดชุดข้อสอบไม่ได้ โปรดตรวจสอบลิงก์หรืออินเทอร์เน็ต", home: "ข้อสอบทั้งหมด",
     practice: "โหมดฝึก", practiceSub: "ดูคำอธิบายหลังตอบแต่ละข้อ ลองใหม่ได้จนถูก คะแนนนับจากคำตอบแรก",
     exam: "โหมดสอบ", examSub: "ไม่แสดงเฉลยจนกว่าจะส่งข้อสอบทั้งชุด", timed: n => `หมดเวลาเมื่อครบ ${n} นาที`,
@@ -97,19 +98,40 @@ async function home(message = "") {
   <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
   </div>`, "MCQ practice");
 }
-/* #preview: the lecturer opens a quiz file before it is published. Students are not sent here. */
-function preview(message = "") {
-  visit++;
-  quiz = S = null;
-  const u = T[ui()];
-  show(`${Game.poster(2, "strip", [3], `<div class="hud"><button id="home">${u.home}</button></div>`)}<div class="wrap end"><h1 tabindex="-1" style="margin-top:26px">${u.preview}</h1>
-  <section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, u.preview);
+/* #teacher: every quiz with its answers, and a quiz file before it is published. Students are not sent here. #preview is the old address. */
+const published = async () => { try { const r = await fetch("teacher.json", { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } };
+let opened = null;
+async function teacher(message = "") {
+  const mine = ++visit;
+  quiz = S = opened = null;
+  const all = await published();
+  if (mine !== visit) return;
+  const u = T[ui()], w = Teacher.U;
+  show(`${Game.poster(2, "strip", [3], `<div class="hud"><button id="home">${u.home}</button></div>`)}<div class="wrap end"><h1 tabindex="-1" style="margin-top:26px">${w.title}</h1><p class="soft">${w.warn}</p>
+  <h2>${w.all}</h2>${all?.length ? Teacher.list(all) : `<p>${all ? u.none : u.noQuiz}</p>`}
+  <h2>${w.upload}</h2><p>${w.uploadSub}</p><section class="drop"><label for="file"><strong>${u.open}</strong></label><p class="soft">${u.openSub}</p><input id="file" type="file" accept=".json,application/json"><p class="err" role="alert">${esc(message && u[message])}</p></section></div>`, w.title);
   on("#home", () => { location.hash = ""; });
   $("#file").onchange = e => openFile(e.target.files[0]);
   const drop = $(".drop");
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); openFile(e.dataTransfer.files[0]); };
+  message ? $(".drop").scrollIntoView() : focusHead();
+}
+/** All questions of a quiz: one on the site (path), or the opened file. */
+async function whole(q, path) {
+  const mine = ++visit, all = path ? [] : await published() || [];
+  if (mine !== visit) return;
+  quiz = S = null;
+  const u = T[ui()], w = Teacher.U;
+  show(`${Game.poster(2, "strip", [3], `<div class="hud"><button id="home">${w.back}</button></div>`)}<div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
+    <p class="soft">${path ? w.warn : w.local}</p><div class="row"><button class="main" id="try">${w.tryIt}</button><button id="print">${w.print}</button></div>
+    ${path ? "" : Teacher.publish()}${Teacher.whole(q, u)}</div>`, q.title);
+  Teacher.filter(app);
+  if (!path) Teacher.connect(app, opened, all, Teacher.repo(location.hostname, location.pathname));
+  on("#home", () => { if (path) location.hash = "teacher"; else teacher(); });
+  on("#try", () => { if (path) location.hash = path; else start(q, "file:" + q.revision); });
+  on("#print", () => print());
   focusHead();
 }
 const readable = q => q && q.format === "mcq-practice/1" && Array.isArray(q.labels) && Array.isArray(q.items) && q.items.length > 0 && (!q.bank || Array.isArray(q.topics)) &&
@@ -117,23 +139,26 @@ const readable = q => q && q.format === "mcq-practice/1" && Array.isArray(q.labe
 async function openFile(file) {
   if (!file) return;
   const mine = ++visit;
-  let q = null;
-  try { q = JSON.parse(await file.text()); } catch { /* reported below */ }
+  let q = null, text = "";
+  try { text = await file.text(); q = JSON.parse(text); } catch { /* reported below */ }
   if (mine !== visit) return;
-  if (!readable(q)) return preview("badFile");
-  start(q, "file:" + q.revision);
+  if (!readable(q)) return teacher("badFile");
+  opened = { q, text, name: file.name };
+  whole(q);
 }
 
 /* Start */
 async function route() {
   const path = decodeURIComponent(location.hash.slice(1));
-  if (path === "preview") return preview();
-  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(path)) return home();
+  if (path === "teacher" || path === "preview") return teacher();
+  const all = path.startsWith("teacher/"), key = all ? path.slice(8) : path;
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(key)) return home();
   const mine = ++visit;
   let q = null;
-  try { const r = await fetch(`quizzes/${path}.json`, { cache: "no-cache" }); if (r.ok) q = await r.json(); } catch { /* reported below */ }
+  try { const r = await fetch(`quizzes/${key}.json`, { cache: "no-cache" }); if (r.ok) q = await r.json(); } catch { /* reported below */ }
   if (mine !== visit) return;
-  readable(q) ? start(q, path) : home("noQuiz");
+  if (all) return readable(q) ? whole(q, key) : teacher();
+  readable(q) ? start(q, key) : home("noQuiz");
 }
 function start(q, key) {
   quiz = q; quiz.key = key; S = null;
@@ -141,7 +166,7 @@ function start(q, key) {
   const old = saved && saved.revision === q.revision && !saved.done ? saved : null;
   const played = store.get("game:" + key), oldGame = played && played.revision === q.revision && !played.done ? played : null;
   const z = Game.zoneOf(q, q.items.length - 1);
-  show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? u.preview : u.home}</button></div>`)}
+  show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? Teacher.U.back : u.home}</button></div>`)}
     <div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
     <p class="soft" style="margin-top:10px">${q.bank ? u.inBank(q.items.length) : u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
     ${q.intro ? `<div class="note sol"><h2>${u.instructions}</h2><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
@@ -220,7 +245,7 @@ function choose(q, u) {
   refresh();
   return plain => plain ? paper : set;
 }
-function leave() { if (quiz?.key.startsWith("file:")) preview(); else if (location.hash) location.hash = ""; else home(); }
+function leave() { if (quiz?.key.startsWith("file:")) whole(opened.q); else if (location.hash) location.hash = ""; else home(); }
 function begin(mode, all, { timed = false, redo = false } = {}) {
   S = {
     id: code(), spent: 0, revision: quiz.revision, mode, redo, order: quiz.shuffle_items && !quiz.bank ? shuffled(all) : all, pos: 0, started: Date.now(),

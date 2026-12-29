@@ -22,8 +22,8 @@ There are two kinds of file:
    ```
 
 4. Check it with `python3 tools/build_site.py --serve` and look at http://localhost:8000.
-   The author can open the JSON file at `https://<owner>.github.io/mcq-practice/#preview`. It stays on that device and nothing is recorded.
-5. **After the author has approved the items**, put the JSON file on `main`. The site updates within a few minutes.
+   The author can open the JSON file at `https://<owner>.github.io/mcq-practice/#teacher`, read every item with its answers, and try it. It stays on that device and nothing is recorded.
+5. **After the author has approved the items**, put the JSON file on `main`, or use "เผยแพร่ไฟล์นี้" on that page, which leads to GitHub's editor. The site updates within a few minutes.
    Its link is `https://<owner>.github.io/mcq-practice/#calculus-1/bank`.
 6. Give the author the paper file to keep. It is the only source for later changes, and it must not be committed here.
 

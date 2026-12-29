@@ -76,3 +76,14 @@ details{background:var(--card);border:2px solid var(--line);border-radius:18px;p
 summary{cursor:pointer;padding:10px 0;min-height:44px;font:700 18px/1.5 Mali,Sarabun,sans-serif}summary .good{color:var(--good)}summary .bad{color:var(--bad)}
 dialog{border:3px solid var(--edge);border-radius:22px;padding:26px;max-width:min(460px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#2a1f4acc}
 @media print{.bar,.row,.nav,.scene{display:none}}
+
+/* The page for teachers */
+.banks{padding:0;margin:8px 0 20px;list-style:none}.banks li{padding:8px 0;border-top:2px solid var(--line)}.banks a{color:inherit;font-weight:700;display:inline-block;padding:4px 0}
+.item{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:14px;break-inside:avoid}.item h3{font-size:18px}.item h3 small{font:400 15px Sarabun,sans-serif;color:var(--soft)}.item code{font-size:15px}
+.item .stem{font-size:18px;margin:6px 0 10px;overflow-x:auto;overflow-y:hidden}.item ol{list-style:none;margin:0;padding:0}
+.item li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 10px;padding:6px 10px;border-radius:12px}.item li>div{overflow-x:auto;overflow-y:hidden;padding:2px 0}.item .key{background:var(--goodbg)}.item .tick{color:var(--good);font-weight:700}
+.item .why{grid-column:2/4;color:var(--soft);font-size:16px}.item .more{border-top:2px solid var(--line);margin-top:10px;padding-top:8px;font-size:16px;overflow-x:auto;overflow-y:hidden}
+.bare .ans{display:none}.bare .key{background:none}
+.publish{margin:24px 0}.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:12px 0}.names label{font-weight:700}.names input{display:block;width:100%;font:inherit;min-height:48px;padding:6px 12px;border:3px solid var(--edge);border-radius:14px;background:var(--bg);color:inherit}
+.button{display:inline-flex;align-items:center;min-height:48px;padding:8px 22px;border:3px solid var(--deep);border-radius:16px;background:var(--sun);color:var(--deep);font:700 18px Mali,Sarabun,sans-serif;text-decoration:none;box-shadow:0 4px 0 var(--deep)}.button:not([href]){opacity:.5;box-shadow:none}
+@media print{:root{color-scheme:light}.filter,.publish{display:none}.item{padding:8px 12px;font-size:14px}.item .stem{font-size:15px}.item .why,.item .more{font-size:13px}.item .key{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
