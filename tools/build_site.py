@@ -12,9 +12,16 @@ sys.path.insert(0, str(ROOT / "tools"))
 from quizformat import SLUG, problems
 
 
+HIDDEN = ROOT / "quizzes" / "hidden.txt"  # one course or course/name per line: reachable by link, not on the home page
+
+
 def main():
     bad, catalogue = [], []
-    files = sorted(p for p in (ROOT / "quizzes").rglob("*") if p.is_file() and not p.name.startswith("."))
+    files = sorted(p for p in (ROOT / "quizzes").rglob("*") if p.is_file() and not p.name.startswith(".") and p != HIDDEN)
+    lines = [x.split("#")[0].strip() for x in HIDDEN.read_text(encoding="utf-8").splitlines()] if HIDDEN.exists() else []
+    hidden = {x for x in lines if x}
+    known = {x for f in files for x in (f.parent.name, f"{f.parent.name}/{f.stem}")}
+    bad += [f"hidden.txt: there is no course or quiz {x!r}" for x in sorted(hidden - known)]
     for f in files:
         rel = f.relative_to(ROOT / "quizzes")
         if len(rel.parts) != 2 or f.suffix != ".json" or not all(SLUG.fullmatch(x) for x in (rel.parts[0], f.stem)):
@@ -27,7 +34,7 @@ def main():
             continue
         found = problems(q)
         bad += [f"{rel}: {x}" for x in found]
-        if not found:
+        if not found and not hidden & {rel.parts[0], rel.with_suffix("").as_posix()}:
             catalogue.append({"path": rel.with_suffix("").as_posix(), "title": q["title"], "course": q["course"],
                               "lang": q["lang"], "minutes": q.get("minutes"), "count": len(q["items"]), "bank": q.get("bank", False), "revision": q["revision"]})
     if bad:
@@ -42,7 +49,7 @@ def main():
         to.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(f, to)
     (out / "catalogue.json").write_text(json.dumps(catalogue, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"_site/ built: {len(catalogue)} quizzes")
+    print(f"_site/ built: {len(catalogue)} quizzes on the home page, {len(files) - len(catalogue)} hidden")
     if "--serve" in sys.argv:
         subprocess.run([sys.executable, "-m", "http.server", "8000", "--bind", "127.0.0.1", "-d", str(out)])
 

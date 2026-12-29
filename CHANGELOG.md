@@ -4,6 +4,8 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2026-12-29
 
+- New item bank for upper secondary school: sequences and series, 85 items in 7 topics. Its start page says that it is not a real exam
+- The sample quizzes are no longer on the home page. Their links still work
 - First real item bank: MAT67-102 Calculus 2, 85 items in 6 topics
 - Challenges: items with a hint, switched on by the student, never in an exam, counted apart
 - Game mode: hard items can be mini-bosses, and a challenge can wait as the boss at the end. The student may decline

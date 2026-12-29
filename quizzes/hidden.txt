@@ -1,0 +1,2 @@
+# Courses or quizzes (course/name) that are not on the home page. Their links still work.
+sample

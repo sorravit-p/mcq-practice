@@ -7,7 +7,7 @@
 The tests use a site built from examples/, so quizzes/ may change freely. Nothing is sent to the real Sheet.
 Pictures of some pages are kept in the folder printed at the end.
 """
-import functools, os, shutil, subprocess, sys, tempfile, threading
+import functools, json, os, shutil, subprocess, sys, tempfile, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -32,7 +32,15 @@ def main():
         for paper, (name, course) in QUIZZES.items():
             subprocess.run([sys.executable, copy / "tools/convert.py", ROOT / "examples" / paper, "--course", course, "--out", copy / f"quizzes/sample/{name}.json"],
                            check=True, stdout=subprocess.DEVNULL)
-        subprocess.run([sys.executable, copy / "tools/build_site.py"], check=True, stdout=subprocess.DEVNULL)
+        build = [sys.executable, copy / "tools/build_site.py"]
+        hidden = copy / "quizzes/hidden.txt"
+        hidden.write_text("sample/no-such-quiz\n", encoding="utf-8")
+        assert subprocess.run(build, capture_output=True).returncode, "a misspelt line in hidden.txt must stop the build"
+        hidden.write_text("# comment\nsample/matrices-th\n", encoding="utf-8")
+        subprocess.run(build, check=True, stdout=subprocess.DEVNULL)
+        listed = {q["path"] for q in json.loads((copy / "_site/catalogue.json").read_text(encoding="utf-8"))}
+        assert listed == {f"sample/{name}" for name, _ in QUIZZES.values()} - {"sample/matrices-th"}, "hidden quiz on the home page"
+        assert (copy / "_site/quizzes/sample/matrices-th.json").is_file(), "a hidden quiz must still open by its link"
         server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(copy / "_site")))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         shots = tempfile.mkdtemp(prefix="mcq-shots-")
