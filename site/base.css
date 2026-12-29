@@ -21,7 +21,7 @@ button:disabled{opacity:.5;cursor:default}
 .hud button,.pill{min-height:44px;padding:4px 14px;font-size:16px;border-radius:14px}
 .bob{animation:bob 1.7s ease-in-out infinite;transform-origin:50% 100%}
 @keyframes bob{50%{transform:scale(1.04,.94)}}
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.gone{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.gone{display:none}}
 .katex{font-size:1.1em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.6em 0}
 img{max-width:100%;height:auto;background:#fff;border-radius:12px;display:block}
 .scroll{overflow-x:auto}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid var(--line);padding:5px 12px}

@@ -17,7 +17,7 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 ## Ideas
 
 - "Report a problem" on an item, sent with the anonymous results (needs a new version of the Google script)
-- Experience points in game mode: more for harder items, only for first answers, kept on the device, no ranking between students
+- The pencil hero gets new clothes at higher levels
 
 ## Parked
 
@@ -25,5 +25,6 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 
 ## Decided against
 
+- Ranking students by experience points: they show progress to the student, and a public ranking would discourage those behind
 - Timer or "game over" in game mode: speed rewards guessing, and losing stops those who need practice most
 - Names or student IDs in the recording

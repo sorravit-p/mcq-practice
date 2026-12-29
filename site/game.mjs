@@ -7,6 +7,8 @@ const W = {
   th: { name: "ล่ามอนสเตอร์ตัวหลอก", rule: "มอนสเตอร์แต่ละตัวซ่อนความเข้าใจผิดไว้ ตอบให้ถูกเพื่อจับมันลงสมุดสติกเกอร์ ถ้าพลาด มันจะหนีไปแล้วกลับมาใหม่", short: "ล่าสั้น 5 ตัว", all: n => `ล่าทั้งหมด ${n} ตัว`, note: "ไม่จับเวลา ไม่มีแพ้ สติกเกอร์ทองได้จากการตอบถูกครั้งแรก",
     quit: "เลิกล่า", back: "กลับมาแล้ว!", help: "ไม่ทราบ ขอดูเฉลย", eraser: n => `ใช้ยางลบ (${n})`, gold: "จับได้แล้ว! สติกเกอร์ทอง", silver: "จับได้แล้ว! สติกเกอร์เงิน", ran: n => `${n}หลอกคุณสำเร็จ แล้วหนีไป`, trick: "กลลวงของมัน", again: "มันจะกลับมาอีกครั้ง คราวนี้คุณรู้ทันแล้ว", helped: n => `${n}แอบหนีไประหว่างที่คุณดูเฉลย`, sol: "วิธีทำ", seeSol: "ดูวิธีทำ", next: "ไปต่อ", end: "เปิดสมุดสติกเกอร์", won: "ได้ยางลบ 1 ก้อน! ใช้ลบตัวเลือกผิดเมื่อมอนสเตอร์กลับมา", streak: "จับทองติดกัน", album: "สมุดสติกเกอร์ของคุณ", first: "จับได้ตั้งแต่ครั้งแรก", tricks: "กลลวงที่หลอกคุณได้", none: "ไม่มีตัวไหนหลอกคุณได้เลย", more: "ล่าอีกรอบ", home: "กลับไปหน้าข้อสอบ", leave: "กลับ", g: "ทอง", s: "เงิน", sound: "เสียง", on: "เปิด", off: "ปิด", tries: n => `พลาด ${n} ครั้ง`, caught: "จับแล้ว", wait: "ยังไม่จับ",
     mini: "มินิบอส", boss: "บอส", bossIn: "บอสปรากฏตัว!", bossSay: "บอสคือข้อท้าทายที่ต้องคิดต่อจากที่เรียน ดูจุดอ่อนของมันได้ และถ้าแพ้ คะแนนที่ล่ามาก็ไม่ลด", fight: "สู้กับบอส", flee: "ไว้คราวหน้า", bossGold: "ชนะบอสตั้งแต่ครั้งแรก!", bossSilver: "ชนะบอสแล้ว!", bossRan: n => `${n}ยังไม่แพ้`, rematch: "ตอนนี้คุณรู้กลลวงของมันแล้ว สู้อีกครั้งได้เลย หรือไว้คราวหน้าก็ได้", refight: "สู้อีกครั้ง", bossWait: "ยังไม่ชนะ", hint: "คำใบ้", showHint: "ดูคำใบ้", weak: "จุดอ่อนของบอส", showWeak: "ดูจุดอ่อน",
+    level: "เลเวล", xp: "EXP", gain: n => `+${n} EXP`, had: "เคยได้ EXP จากตัวนี้แล้ว", up: (n, r) => `เลเวลอัป! เลเวล ${n} ${r}`, hunt: n => `ได้ ${n} EXP จากการล่ารอบนี้`, xpNote: "ตอบถูกครั้งแรกได้ EXP ข้อละหนึ่งครั้ง ยิ่งยากยิ่งได้มาก",
+    ranks: ["ดินสอฝึกหัด", "นักล่ามือใหม่", "นักจับกลลวง", "นักสืบตัวหลอก", "ผู้พิชิตมินิบอส", "อัศวินไส้ดินสอ", "จอมยุทธ์สมการ", "ราชาแห่งการล่า", "ตำนานตัวหลอก"],
     bossNote: "ข้อยากเป็นมินิบอส และอาจมีบอสรออยู่ตอนจบ" },
   en: { name: "Mistake Monsters", rule: "Every monster hides a common mistake. Answer correctly to catch it in your sticker book. If it fools you, it runs away and comes back.", short: "Quick hunt: 5", all: n => `Hunt all ${n}`, note: "No timer and no game over. Gold stickers are for first answers.",
     quit: "Stop", back: "It's back!", help: "I don't know, show me", eraser: n => `Use eraser (${n})`, gold: "Caught! Gold sticker", silver: "Caught! Silver sticker", ran: n => `${n} fooled you and ran away`, trick: "Its trick", again: "It will come back. This time you know its trick.", helped: n => `${n} sneaked away while you were looking`, sol: "Solution", seeSol: "See the solution", next: "Go on", end: "Open the sticker book", won: "You got an eraser! Use it to remove a wrong option when a monster returns.", streak: "Gold in a row", album: "Your sticker book", first: "caught on the first answer", tricks: "Tricks that fooled you", none: "No monster fooled you.", more: "Hunt again", home: "Back to the quiz", leave: "Back", g: "gold", s: "silver", sound: "Sound", on: "on", off: "off", tries: n => `missed ${n}×`, caught: "caught", wait: "not caught yet" }
@@ -48,19 +50,26 @@ function creature(i, mood = "", role = roleOf(i)) {
 const HERO = `<svg viewBox="0 0 150 230" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M44 96Q6 130 14 190Q34 176 52 178" fill="#ff5a5f"/><path d="M60 196v26H46M90 196v26h14" fill="none"/><path d="M48 62h54v138H48z" fill="#ffd23f"/><path d="M66 62v138M84 62v138" stroke="#e0a800" stroke-width="3"/><path d="M48 62L75 10L102 62Q93 54 84 62Q75 54 66 62Q57 54 48 62Z" fill="#ffe9c2"/><path d="M67 26L75 10L83 26Z" fill="${INK}"/><path d="M48 176h54v12H48z" fill="#c9d3e6"/><path d="M48 188h54v8q0 8-8 8H56q-8 0-8-8z" fill="#ff9fb5"/><path d="M102 116Q128 112 134 84" fill="none"/><circle cx="135" cy="80" r="8" fill="#ffd23f"/><circle cx="64" cy="98" r="10" fill="#fff"/><circle cx="89" cy="98" r="10" fill="#fff"/><circle cx="67" cy="99" r="4" fill="${INK}" stroke="none"/><circle cx="92" cy="99" r="4" fill="${INK}" stroke="none"/><path d="M66 122Q78 136 90 120" fill="none"/></g></svg>`;
 const ERASER = `<svg viewBox="0 0 60 40" aria-hidden="true"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M16 5h38L42 35H4z" fill="#ff9fb5"/><path d="M34 5h20L42 35H22z" fill="#5aa9ff"/></g></svg>`, FLAME = `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3Q36 18 35 31Q34 45 20 45Q6 45 5 31Q5 22 13 16Q14 24 19 24Q24 16 20 3Z" fill="#ff7a1a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`;
 
+/* Mini-bosses and bosses have an arena of their own. */
+const placeOf = i => roleOf(i) || zone(i);
 /* One landscape per topic. Hills are sine curves; the last one is a Riemann sum. */
-const SKY = ["#8ce4ee", "#ffb08f", "#bfe6ff", "#2f2a86"];
+const SKY = Object.assign(["#8ce4ee", "#ffb08f", "#bfe6ff", "#2f2a86"], { mini: "#1d4657", boss: "#3a0c2c" });
 const hill = (y, amp, f, p, c) => `<path d="M0 400L0 ${y}${Array.from({ length: 61 }, (_, k) => `L${k * 20} ${(y - amp * Math.sin(k * f + p)).toFixed(0)}`).join("")}L1200 400Z" fill="${c}"/>`;
 function land(z) {
   const cloud = (x, y, s, c = "#fff") => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="0" r="22"/><circle cx="28" cy="-12" r="28"/><circle cx="60" cy="0" r="22"/><rect x="0" y="0" width="60" height="22"/></g>`;
-  const inner = [
+  const inner = z === "mini" ? () => `<g fill="#2f6474"><ellipse cx="380" cy="60" rx="190" ry="44"/><ellipse cx="640" cy="40" rx="230" ry="52"/><ellipse cx="930" cy="66" rx="200" ry="42"/><ellipse cx="120" cy="40" rx="190" ry="46"/></g><path class="bolt" d="M560 84L520 168L556 164L528 246L610 144L572 148L604 84Z" fill="#ffe14d" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M0 400V250L70 180L130 262L220 150L300 280L372 196L450 300L540 262L620 306L700 212L770 286L860 140L950 268L1030 190L1110 270L1200 170V400Z" fill="#173745"/><path d="M220 150L252 202L226 196L204 222L190 186ZM860 140L896 192L868 184L842 212L830 186Z" fill="#8fb9c4"/>${hill(336, 10, .3, 0, "#0f2833")}${hill(366, 6, .4, 2, "#0a1c25")}`
+  : z === "boss" ? () => `<g class="rays">${Array.from({ length: 14 }, (_, k) => { const at = d => { const q = (k * 360 / 14 + d) * Math.PI / 180; return `${(600 + 900 * Math.cos(q)).toFixed(0)} ${(170 + 900 * Math.sin(q)).toFixed(0)}`; }; return `<path d="M600 170L${at(0)}L${at(12)}Z" fill="#5f1540"/>`; }).join("")}</g><circle cx="600" cy="170" r="104" fill="#ff7a3c"/><circle cx="600" cy="170" r="78" fill="#ffb347"/><path d="M520 320V196H536V178H550V196H566V178H580V214H586V132L600 104L614 132V214H620V178H634V196H650V178H664V196H680V320Z" fill="#26081f"/><path d="M594 152h12v20h-12zM542 226h12v18h-12zM646 226h12v18h-12z" fill="#ffd23f"/><path d="M0 400V270L150 120L190 136L230 118L400 330ZM1200 400V260L1060 110L1020 128L980 112L800 330Z" fill="#26081f"/><path class="glow" d="M150 120L190 136L230 118L216 176L200 150L184 196L172 148ZM1060 110L1020 128L980 112L996 172L1012 142L1028 190L1040 142Z" fill="#ff7a1a"/>${hill(328, 8, .3, 0, "#1b0617")}<path class="glow" d="M300 372L370 350L430 374L510 346L590 378L660 350L740 376L820 348L900 372" fill="none" stroke="#ff7a1a" stroke-width="6" stroke-linejoin="round"/>`
+  : [
     () => `<circle cx="930" cy="90" r="46" fill="#ffd23f"/>${cloud(180, 100, 1.1)}${cloud(620, 66, .8)}<rect y="220" width="1200" height="180" fill="#2ba9bf"/><path d="M0 252h1200M0 284h1200" stroke="#8ce4ee" stroke-width="4" stroke-dasharray="46 60"/><path d="M430 222Q500 150 590 222Z" fill="#4c9b6a"/><path d="M505 184q-6-40 6-66" stroke="#7a4b2a" stroke-width="8" fill="none"/><path d="M511 118q-34-18-52 8q30-10 52-8q34-20 56 6q-30-10-56-6q-6-30 16-40q-4 24-16 40" fill="#2f8f5b"/>${hill(330, 14, .16, 0, "#f7cf7a")}${hill(366, 8, .22, 2, "#eab54f")}`,
     () => `<circle cx="600" cy="150" r="74" fill="#ffe9a8"/><path d="M0 400L0 250L150 110L290 250L420 90L600 270L760 120L900 240L1040 100L1200 240V400Z" fill="#d2607a"/><path d="M150 110l-32 30 20 0 12 14 14-14 20 0zM420 90l-34 34 20-2 14 16 16-16 20 4zM1040 100l-34 34 20-2 14 16 16-16 20 4z" fill="#fff3e6"/>${hill(310, 34, .14, 1, "#8a3f73")}${hill(356, 12, .2, 0, "#532a5e")}`,
     () => `${cloud(120, 90, 1.2)}${cloud(780, 70, 1)}<circle cx="1050" cy="86" r="42" fill="#ffd23f"/>${hill(230, 34, .11, 0, "#a6dc7c")}${hill(290, 26, .15, 2, "#6cbd5b")}<g stroke="${INK}" stroke-width="5" stroke-linejoin="round"><path d="M560 262v-66h92v66z" fill="#e4483f"/><path d="M548 200l58-46 58 46z" fill="#7a2d2a"/><path d="M592 262v-34h28v34z" fill="#fff3d6"/></g>${hill(346, 10, .2, 1, "#3f9a4c")}<path d="M0 330h1200M0 346h1200" stroke="#fff3d6" stroke-width="6"/>${Array.from({ length: 25 }, (_, k) => `<path d="M${k * 50} 316v46" stroke="#fff3d6" stroke-width="9"/>`).join("")}`,
     () => `${Array.from({ length: 46 }, (_, k) => `<circle cx="${(k * 263) % 1200}" cy="${(k * 97) % 210}" r="${1.5 + k % 3}" fill="#fff"/>`).join("")}<path d="M905 44a54 54 0 1 0 50 84a44 44 0 0 1-50-84" fill="#ffe9a8"/>${Array.from({ length: 24 }, (_, k) => { const h = 110 + 62 * Math.sin(k * .42 + .4); return `<rect x="${k * 50}" y="${(400 - h - 40).toFixed(0)}" width="50" height="400" fill="${k % 2 ? "#5a55c9" : "#6b66dd"}" stroke="#2f2a86" stroke-width="3"/>`; }).join("")}<path d="M0 ${400 - 40 - 110 - 62 * Math.sin(.4)}${Array.from({ length: 61 }, (_, k) => `L${k * 20} ${(250 - 62 * Math.sin(k * .168 + .2)).toFixed(0)}`).join("")}" fill="none" stroke="#ffd23f" stroke-width="6"/>${hill(362, 8, .2, 0, "#1d1950")}`
-  ][z]();
-  return `<svg class="land" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${inner}</svg>`;
+  ][z];
+  return `<svg class="land" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${inner()}</svg>`;
 }
+/** Small effects of an arena: rain for a mini-boss, embers and signs for a boss. */
+const fx = z => z === "mini" ? `<div class="rain" aria-hidden="true"></div>` : z === "boss" ? `<div class="embers" aria-hidden="true">${Array.from({ length: 16 }, (_, k) => `<i class="${k % 4 ? "" : "sign"}" style="left:${(k * 37 + 5) % 97}%;--d:${(4 + k % 5 * .9).toFixed(1)}s;--w:-${(k * 1.3 % 6).toFixed(1)}s;--s:${k % 2 ? 26 : -22}px">${k % 4 ? "" : ["∂", "∇", "∫", "Σ"][k / 4]}</i>`).join("")}</div>` : "";
+const ground = z => land(z) + fx(z);
 
 /* Sound, off until asked for */
 let audio;
@@ -82,7 +91,7 @@ function title() {
   draw(t => `<div class="scene title" style="--sky:${SKY[1]}">${land(1)}<div class="hud"><button id="back">${t.leave}</button></div>
     <div class="words"><h1 tabindex="-1">${t.name.replace(/(มอนสเตอร์|Mistake)/, "$1<wbr>").replace(/^(.*)<wbr>(.*)$/, `<span class="nb">$1</span> <span class="nb">$2</span>`)}</h1><p>${nb(t.rule)}</p></div>
     <div class="crowd">${pick.slice(0, 2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .5}s">${monster(i)}</div>`).join("")}<div class="heroic">${HERO}</div>${pick.slice(2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .7 + .3}s">${monster(i)}</div>`).join("")}</div></div>
-    <div class="start"><div class="row">${n > 5 && !ctx.drawSet ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div><p>${nb(t.note)}${ctx.drawBoss && quiz.items.some(i => i.challenge) ? "<br>" + t.bossNote : ""}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
+    <div class="start"><div class="row">${n > 5 && !ctx.drawSet ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div>${xpBar()}<p class="hand" style="margin-top:6px">${rank(levelOf(ctx.xp()))}</p><p>${nb(t.note)}<br>${t.xpNote}${ctx.drawBoss && quiz.items.some(i => i.challenge) ? "<br>" + t.bossNote : ""}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
   on("#back", ctx.exit);
   on("#five", () => begin(5)); on("#all", () => begin(n));
 }
@@ -93,10 +102,19 @@ function begin(n) {
   G = ctx.create({ order: list, mini, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
   meet();
 }
-const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${creature(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>`;
+const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""} ${roleOf(i)}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${creature(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>${xpBar()}`;
+/* Experience: level L starts at 30 L (L - 1) points, so each level needs 60 more than the one before. */
+export const POINTS = { easy: 10, moderate: 20, hard: 30, challenge: 50 };
+export const pointsOf = it => it.challenge ? POINTS.challenge : POINTS[it.difficulty] || 15;
+export const levelOf = xp => Math.floor((1 + Math.sqrt(1 + 4 * xp / 30)) / 2);
+const from = l => 30 * l * (l - 1), rank = l => t.ranks?.[Math.min(l, t.ranks.length) - 1] || "";
+function xpBar() {
+  const xp = ctx.xp(), l = levelOf(xp), a = from(l), b = from(l + 1);
+  return `<div class="xp"><b>${t.level} ${l}</b><div role="img" aria-label="${xp} ${t.xp}, ${t.level} ${l + 1}: ${b}"><i style="width:${100 * (xp - a) / (b - a)}%"></i></div><span>${xp}/${b} ${t.xp}</span></div>`;
+}
 const hud = () => `<h1 class="sr">${esc(quiz.title)}</h1><div class="hud"><button id="quit">${t.quit}</button><div style="display:flex;gap:8px"><span class="pill" aria-label="${t.streak}: ${G.streak}">${FLAME}${G.streak}</span><span class="pill" aria-label="${t.eraser(G.erasers)}">${ERASER}${G.erasers}</span><button id="snd" aria-label="${t.sound}: ${sound ? t.on : t.off}"><svg viewBox="0 0 48 40" height="22" aria-hidden="true"><path d="M4 14h10l12-10v32L14 26H4z" fill="${INK}"/>${sound ? `<path d="M33 12q6 8 0 16M39 7q10 13 0 26" stroke="${INK}" stroke-width="4" fill="none"/>` : `<path d="M34 14l12 12M46 14L34 26" stroke="${INK}" stroke-width="4"/>`}</svg></button></div></div>`;
 function wire(redraw) { on("#quit", ctx.exit); on("#snd", () => { sound = !sound; ctx.setSound(sound); beep([660]); redraw(); }); const n = app.querySelector(".now"), r = app.querySelector(".trail"); if (n) r.scrollLeft = n.offsetLeft - r.offsetLeft - r.clientWidth / 2 + 22; }
-function scene(i, extra = "", cls = "bob") { const role = roleOf(i); return `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero">${HERO}</div>${extra}<div class="mon ${role}"><div class="${cls}">${creature(i)}</div></div></div></div>`; }
+function scene(i, extra = "", cls = "bob") { const role = roleOf(i); return `<div class="scene" style="--sky:${SKY[placeOf(i)]}">${ground(placeOf(i))}${hud()}<div class="stage"><div class="hero">${HERO}</div>${extra}<div class="mon ${role}"><div class="${cls}">${creature(i)}</div></div></div></div>`; }
 
 function meet(entering = true) {
   const i = G.queue[0], it = quiz.items[i], r = G.ans[i], labels = quiz.labels;
@@ -123,7 +141,10 @@ function answer(i, k) {
   let won = false;
   if (right) { r.got = first ? 1 : 2; if (first && roleOf(i) !== "boss" && ++G.streak % 3 === 0) { G.erasers++; won = true; } }
   else { r.miss++; G.streak = 0; G.queue.splice(Math.min(2, G.queue.length), 0, i); }
-  G.after = { i, k, won };
+  // Experience only for a right first answer, and once for each question (see app.mjs).
+  const before = levelOf(ctx.xp()), gain = right && first ? ctx.earn(i, pointsOf(quiz.items[i])) : 0, up = levelOf(ctx.xp());
+  G.xp = (G.xp || 0) + gain;
+  G.after = { i, k, won, gain, up: up > before ? up : 0 };
   G.opts = null;
   ctx.save();
   const mon = app.querySelector(".mon>div"), hero = app.querySelector(".hero"), chosen = app.querySelector(`.opt[data-k="${k}"]`);
@@ -141,12 +162,12 @@ function answer(i, k) {
   setTimeout(() => { if (mine === turn) { busy = false; result(); } }, right ? 1350 : 1050);
 }
 function result(entering = true) {
-  const { i, k, won } = G.after, it = quiz.items[i], r = G.ans[i], right = k === keyOf(i), last = !G.queue.length, boss = roleOf(i) === "boss";
+  const { i, k, won, gain = 0, up = 0 } = G.after, it = quiz.items[i], r = G.ans[i], right = k === keyOf(i), last = !G.queue.length, boss = roleOf(i) === "boss";
   // After a first miss only the trick is told: the solution would turn the rematch into a memory test.
   const showSol = k === null || (!right && r.miss > 1), sol = `<div class="box sol" lang="${esc(quiz.lang)}"><h3>${t.sol}</h3>${render(it.solution)}</div>`;
-  draw(t => `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero bob">${HERO}</div>${right ? `<div class="mon enter"><div class="stick g${r.got}">${creature(i, "happy")}<b>${callOf(i)}</b></div></div>` : boss ? `<div class="mon boss"><div class="bob">${creature(i)}</div></div>` : ""}</div></div>${trail()}
+  draw(t => `<div class="scene" style="--sky:${SKY[placeOf(i)]}">${ground(placeOf(i))}${hud()}<div class="stage"><div class="hero bob">${HERO}</div>${right ? `<div class="mon enter"><div class="stick g${r.got} ${roleOf(i)}">${creature(i, "happy")}<b>${callOf(i)}</b></div></div>` : boss ? `<div class="mon boss"><div class="bob">${creature(i)}</div></div>` : ""}</div></div>${trail()}
     <div class="wrap"><div class="box ${right ? "good" : "bad"}"><h2 tabindex="-1">${right ? boss ? r.got === 1 ? t.bossGold : t.bossSilver : r.got === 1 ? nb(t.gold) : nb(t.silver) : boss ? t.bossRan(callOf(i)) : k === null ? t.helped(nameOf(i)) : t.ran(nameOf(i))}</h2>
-      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${boss ? t.rematch : t.again}</strong></p>`}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>
+      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${boss ? t.rematch : t.again}</strong></p>`}${right && r.got === 1 ? `<p class="gain">${gain ? `<b>${t.gain(gain)}</b>` : `<small>${t.had}</small>`}</p>` : ""}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>${up ? `<div class="box levelup"><div>${HERO}</div><p class="hand">${t.up(up, rank(up))}</p></div>` : ""}
       ${showSol ? sol : right ? `<details><summary>${t.seeSol}</summary>${sol}</details>` : ""}
       <div class="row"><button class="go" id="next">${boss && !right ? t.refight : last && G.boss ? t.end : t.next}</button>${boss && !right ? `<button id="give">${t.flee}</button>` : ""}</div></div>`);
   wire(() => result(false));
@@ -161,7 +182,7 @@ function end() {
   if (G.boss.i < 0 || G.boss.met || G.done) return album();
   const { i } = G.boss;
   G.after = null;
-  draw(t => `<div class="scene tall" style="--sky:${SKY[3]}">${land(3)}${hud()}<div class="stage"><div class="hero">${HERO}</div><div class="mon boss"><div class="enter">${creature(i)}</div></div></div></div>
+  draw(t => `<div class="scene tall" style="--sky:${SKY.boss}">${ground("boss")}${hud()}<div class="stage"><div class="hero">${HERO}</div><div class="mon boss"><div class="enter">${creature(i)}</div></div></div></div>
     <div class="wrap"><h2 tabindex="-1" style="font-size:34px;line-height:1.3">${t.bossIn}</h2><p style="margin-top:8px"><b class="hand">${callOf(i)}</b><br>${t.bossSay}</p>
     <div class="row"><button class="go" id="fight">${t.fight}</button><button id="later">${t.flee}</button></div></div>`);
   wire(end);
@@ -174,7 +195,8 @@ function album() {
   if (!G.done) ctx.done();
   draw(t => `<div class="scene" style="--sky:${SKY[3]}">${land(3)}<div class="stage"><div class="hero bob" style="left:50%;margin-left:-62px">${HERO}</div></div></div>
     <div class="wrap"><h1 tabindex="-1" style="font-size:36px;line-height:1.25">${nb(t.album)}</h1><div class="row" style="margin-top:12px;align-items:baseline"><span class="big">${gold}/${list.length}</span><span class="hand">${t.first}</span></div>${all.length > list.length ? `<p class="hand" id="bossline" style="font-size:20px;margin-top:6px">${t.boss}: ${[t.bossWait, t.bossGold, t.bossSilver][G.ans[G.boss.i].got]}</p>` : ""}
-    <div class="book">${all.map(i => { const r = G.ans[i]; return r.got ? `<div class="stick g${r.got}">${creature(i, "happy")}<b>${callOf(i)}</b><small>${r.got === 1 ? t.g : t.s}${r.miss ? ", " + t.tries(r.miss) : ""}</small></div>` : `<div class="stick" style="background:none;color:var(--soft);border:4px dashed var(--line);box-shadow:none"><div style="filter:brightness(0);opacity:.35">${creature(i)}</div><b>?</b><small>${t.wait}</small></div>`; }).join("")}</div>
+    ${xpBar()}<p class="soft" style="margin:8px 0 0"><b class="hand">${rank(levelOf(ctx.xp()))}</b> · ${t.hunt(G.xp || 0)}</p>
+    <div class="book">${all.map(i => { const r = G.ans[i]; return r.got ? `<div class="stick g${r.got} ${roleOf(i)}">${creature(i, "happy")}<b>${callOf(i)}</b>${roleOf(i) ? `<span class="stars" aria-hidden="true">${roleOf(i) === "boss" ? "★★★" : "★★"}</span>` : ""}<small>${r.got === 1 ? t.g : t.s}${r.miss ? ", " + t.tries(r.miss) : ""}</small></div>` : `<div class="stick" style="background:none;color:var(--soft);border:4px dashed var(--line);box-shadow:none"><div style="filter:brightness(0);opacity:.35">${creature(i)}</div><b>?</b><small>${t.wait}</small></div>`; }).join("")}</div>
     <h2 style="margin-bottom:12px">${t.tricks}</h2>${fooled.length ? fooled.map(i => `<div class="trick">${creature(i)}<div lang="${esc(quiz.lang)}"><b class="hand">${callOf(i)}</b>${[...new Set(G.ans[i].tries.filter(k => k >= 0 && k !== keyOf(i)))].map(k => `<div>${render(quiz.items[i].options[k].feedback)}</div>`).join("")}<details><summary>${t.seeSol}</summary><div class="stem">${render(quiz.items[i].stem)}</div>${render(quiz.items[i].solution)}</details></div></div>`).join("") : `<p>${t.none}</p>`}
     <div class="row"><button class="go" id="more">${t.more}</button><button id="home">${t.home}</button></div></div>`);
   on("#more", () => begin(list.length)); on("#home", ctx.exit);

@@ -25,7 +25,7 @@ const T = {
   },
   th: {
     head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", other: "English",
-    challenge: "ข้อท้าทาย", withChallenges: n => `เพิ่มข้อท้าทาย (${n} ข้อ)`, challengeSub: "ข้อที่ต้องคิดต่อจากที่เรียน มีคำใบ้ให้ ไม่ออกในโหมดสอบ และเป็นบอสในโหมดเกม", hint: "คำใบ้", showHint: "ดูคำใบ้",
+    heroLevel: (l, xp) => `เลเวล ${l} · ${xp} EXP`, challenge: "ข้อท้าทาย", withChallenges: n => `เพิ่มข้อท้าทาย (${n} ข้อ)`, challengeSub: "ข้อที่ต้องคิดต่อจากที่เรียน มีคำใบ้ให้ ไม่ออกในโหมดสอบ และเป็นบอสในโหมดเกม", hint: "คำใบ้", showHint: "ดูคำใบ้",
     pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
     level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
     found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อ และหนึ่งระดับหรือข้อท้าทาย",
@@ -148,7 +148,7 @@ function start(q, key) {
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button><span class="soft">${u.unfinished(old.mode === "exam" ? u.exam : u.practice, old.order.filter(i => old.ans[i].tries.length || old.ans[i].shown).length, old.order.length)}</span></div>` : ""}
     ${q.bank ? chooser(q, u) : ""}<div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><div class="in"><h2>${u.practice}</h2><p>${u.practiceSub}</p><div class="do"><button class="${old ? "" : "main"}" id="p">${u.startP}</button></div></div></section>
     <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><div class="in"><h2>${u.exam}</h2><p>${u.examSub}</p><div class="do">${q.bank || q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked><span id="limit">${q.bank ? "" : u.timed(q.minutes)}</span></label>` : ""}<button class="${old ? "" : "main"}" id="e">${u.startE}</button></div></div></section>
-    <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}${Game.monster(5, "happy", 3)}</div><div class="in"><h2>${u.game}</h2><p>${u.gameSub}</p><div class="do">${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}<button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button></div></div></section></div>
+    <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}${Game.monster(5, "happy", 3)}</div><div class="in"><h2>${u.game}</h2><p>${u.gameSub}</p>${xpTotal() ? `<p><b class="badge">${u.heroLevel(Game.levelOf(xpTotal()), xpTotal())}</b></p>` : ""}<div class="do">${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}<button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button></div></div></section></div>
     ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
   if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
@@ -256,11 +256,26 @@ function report() {
 }
 function pause() { if (S && since !== null) { save(); since = null; report(); } }
 
+/* Experience is kept for each quiz as item id -> points, so no question can give points twice. The level adds up all quizzes;
+   a file on the preview page counts alone. It stays on this device. */
+const earned = key => store.get("xp:" + key) || {};
+function xpTotal() {
+  let keys = [quiz.key];
+  if (!quiz.key.startsWith("file:")) try { keys = Object.keys(localStorage).filter(k => k.startsWith("mcqp:xp:") && !k.startsWith("mcqp:xp:file:")).map(k => k.slice(8)); } catch { /* no storage */ }
+  return keys.reduce((s, k) => s + Object.values(earned(k)).reduce((a, x) => a + (Number(x) || 0), 0), 0);
+}
+function earn(i, points) {
+  const got = earned(quiz.key), id = quiz.items[i].id;
+  if (id in got) return 0;
+  store.set("xp:" + quiz.key, { ...got, [id]: points });
+  return points;
+}
+
 /* Game mode uses the same saved state, time and recording as the other modes. */
 function game(old) {
   if (old) { S = old; since = Date.now(); }
   Game.open({
-    app, quiz, drawSet: quiz.bank ? () => drawSet(true) : null, drawBoss: quiz.bank ? drawBoss : null, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
+    app, quiz, drawSet: quiz.bank ? () => drawSet(true) : null, drawBoss: quiz.bank ? drawBoss : null, xp: xpTotal, earn, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
     show: html => show(html, quiz.title, true),
     create: state => { S = { id: code(), spent: 0, revision: quiz.revision, mode: "game", redo: false, started: Date.now(), deadline: null, done: false, ...state }; since = Date.now(); save(); return S; },
     save,
