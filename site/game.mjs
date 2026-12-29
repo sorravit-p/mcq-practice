@@ -13,13 +13,18 @@ const W = {
   en: { name: "Mistake Monsters", rule: "Every monster hides a common mistake. Answer correctly to catch it in your sticker book. If it fools you, it runs away and comes back.", short: "Quick hunt: 5", all: n => `Hunt all ${n}`, note: "No timer and no game over. Gold stickers are for first answers.",
     quit: "Stop", back: "It's back!", help: "I don't know, show me", eraser: n => `Use eraser (${n})`, gold: "Caught! Gold sticker", silver: "Caught! Silver sticker", ran: n => `${n} fooled you and ran away`, trick: "Its trick", again: "It will come back. This time you know its trick.", helped: n => `${n} sneaked away while you were looking`, sol: "Solution", seeSol: "See the solution", next: "Go on", end: "Open the sticker book", won: "You got an eraser! Use it to remove a wrong option when a monster returns.", streak: "Gold in a row", album: "Your sticker book", first: "caught on the first answer", tricks: "Tricks that fooled you", none: "No monster fooled you.", more: "Hunt again", home: "Back to the quiz", leave: "Back", g: "gold", s: "silver", sound: "Sound", on: "on", off: "off", tries: n => `missed ${n}×`, caught: "caught", wait: "not caught yet" }
 };
-/* A name goes with the place of the question in the quiz file, not with its content. When the names run out they get a second part, never a number. */
+/* Ordinary monsters are drawn anew for every hunt: a name and its body belong together, but to no question. Mini-bosses and bosses keep
+   a name of their own for each hard question or challenge. When names run out they get a second part, never a number. */
 const NAMES = {
   th: "ฟูฟู ตุ้มตุ้ม จ๊ะเอ๋ งุบงิบ ป๋องแป๋ง กุกกัก ดุ๊กดิ๊ก หงุงหงิง โบ๋เบ๋ ยุกยิก ปุ๊กลุก ขยุกขยิก อุ๊บอิ๊บ จุ๋มจิ๋ม งัวเงีย ตุ๊บตั๊บ มุบมิบ ฟุ้งฟิ้ง กระดึ๊บ ลั้ลลา แป๋วแหวว ปุกปุย ก๊องแก๊ง บุ๋มบิ๋ม โมจิ บัวลอย ทองหยอด ขนมครก ลูกชุบ สาคู เฉาก๊วย ลอดช่อง ครองแครง ทองม้วน ฝอยทอง ตะโก้ ข้าวตัง ข้าวเกรียบ ข้าวพอง ปาท่องโก๋ ซาลาเปา เกี๊ยวกรอบ ลูกชิ้น วุ้นเส้น เต้าหู้ เต้าทึง ถั่วงอก ฟักทอง แตงโม มะยม ส้มจี๊ด ลูกตาล มังคุด ลำไย น้อยหน่า กระท้อน ข้าวโพด เห็ดหอม เยลลี่ คุกกี้ วาฟเฟิล พุดดิ้ง โดนัท มาการอง คาราเมล ป๊อปคอร์น โกโก้ ชาเย็น น้ำแข็งไส ไอติม สายไหม อมยิ้ม ขนมปัง แพนเค้ก บราวนี่ ทาร์ตไข่ ก้อนเมฆ สายฟ้า ฟองสบู่ ลูกโป่ง กระดุม ลูกข่าง ว่าวน้อย หิมะ พายุ ดาวตก กังหัน กระดิ่ง ลูกแก้ว ตุ๊กตุ๊ก ปุยฝ้าย ใบเตย ถั่วแดง ลูกหยี นมเย็น เกาลัด".split(" "),
   en: "Fuzzle Wobble Peekaboo Mumble Pompom Bonk Jiggle Whimper Blip Fidget Tubby Squiggle Hiccup Nibbles Snooze Thud Whisper Twinkle Inchy Lala Doodle Fluff Clank Dimple".split(" ")
 };
+const TITLES = {
+  mini: { th: "เขาเหล็ก เขี้ยวเงิน หมัดหิน หางดาบ เกราะทองแดง ตาไฟ กรงเล็บ หมวกเหล็ก หลังหนาม โล่เงิน ค้อนหิน ปีกเงา คิ้วดก เสียงก้อง ลมกรด ฟ้าแลบ ฟ้าร้อง ภูผา ขนเหล็ก หมัดสายฟ้า เขาคู่ ดาบหัก หอกเงิน หนามแหลม เท้าไฟ หมอกหนา คลื่นยักษ์ ทรายดูด ลูกเห็บ เงาดำ กำปั้นเหล็ก ก้อนหิน".split(" "), en: " Ironhorn, Silverfang, Stonefist, Bladetail, Fire-Eye, Thornback, Thunder, Shadowwing".split(",") },
+  boss: { th: "ราชาเงา พญาเพลิง จอมลวงราตรี มังกรหมอก เจ้าหมื่นกล จ้าวลาวา อสูรจันทรา เจ้าแห่งหอคอย จอมเวทเขาวงกต ราชินีน้ำแข็ง พญาพายุ ขุนเขาทมิฬ มหาเมฆา อัศวินรัตติกาล ราชาดาวดับ จอมมายา".split(" "), en: " Shadow King, Lord of Flames, Mist Dragon, Master of Tricks, Lava Lord, Moon Beast".split(",") }
+};
 const SECOND = { th: ["จอมซน", "จอมป่วน", "จอมแก่น", "ขี้เล่น", "ขี้เซา", "จอมกวน"], en: [" the Sly", " the Loud", " the Sleepy", " the Quick", " the Shy", " the Bold"] };
-export const nameAt = (i, l) => NAMES[l][i % NAMES[l].length] + (["", ...SECOND[l]][Math.floor(i / NAMES[l].length) % 7]);
+export const nameAt = (n, l, role) => { const list = role ? TITLES[role][l] : NAMES[l]; return list[n % list.length] + ["", ...SECOND[l]][Math.floor(n / list.length) % 7]; };
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 let ctx, app, quiz, TOPICS = [], lang = "th", sound = false, G = null, t = W.th, busy = false, turn = 0;
 const on = (s, f) => app.querySelectorAll(s).forEach(e => e.addEventListener("click", () => busy || f(e)));
@@ -42,7 +47,7 @@ function monster(i, mood = "", z = zone(i)) {
 const roleOf = i => G?.boss?.i === i ? "boss" : G?.mini?.includes(i) ? "mini" : "";
 const callOf = i => (roleOf(i) ? t[roleOf(i)] : "") + nameOf(i);
 function creature(i, mood = "", role = roleOf(i)) {
-  const svg = monster(i, mood);
+  const svg = monster(role ? i : G?.names?.[i] ?? i, mood, zone(i));
   if (!role) return svg;
   const brow = mood === "happy" ? "" : `<path d="M62 66L92 80M138 66L108 80" stroke-width="9"/>`;
   const back = role === "boss" ? `<path d="M52 76Q4 130 16 190L50 176 74 194 100 178 126 194 150 176 184 190Q196 130 148 76Z" fill="#c2255c"/>` : "";
@@ -83,7 +88,10 @@ function beep(notes, type = "triangle") {
 }
 
 /* Game */
-const keyOf = i => quiz.items[i].options.findIndex(o => o.correct), nameOf = i => nameAt(i, lang);
+const keyOf = i => quiz.items[i].options.findIndex(o => o.correct), nameOf = i => {
+  const role = roleOf(i), same = role === "boss" ? x => x.challenge : x => x.difficulty === "hard" && !x.challenge;
+  return role ? nameAt(quiz.items.slice(0, i).filter(same).length, lang, role) : nameAt(G.names?.[i] ?? i, lang);
+};
 const nb = s => s.replace(/มอนสเตอร์ตัวหลอก|มอนสเตอร์|สติกเกอร์|ตัวหลอก|ความเข้าใจผิดไว้|กลับมาใหม่|ครั้งแรก/g, w => `<span class="nb">${w}</span>`);
 function draw(html) { ctx.show(html(t)); }
 const top = () => { const h = app.querySelector("[tabindex='-1']"); h?.focus({ preventScroll: true }); scrollTo(0, 0); };
@@ -102,7 +110,9 @@ function begin(n) {
   const list = ctx.drawSet ? ctx.drawSet() : mix(quiz.items.map((_, i) => i).filter(i => !quiz.items[i].challenge)).slice(0, n).sort((a, b) => a - b);
   // ans has the same shape as in the other modes, so that recording is shared. A try of -1 means "I don't know".
   const mini = list.filter(i => quiz.items[i].difficulty === "hard").slice(-Math.floor(list.length / 5) || list.length);
-  G = ctx.create({ order: list, mini, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
+  const names = {}, pool = mix(Array.from({ length: Math.max(NAMES[lang].length, list.length) }, (_, n) => n));
+  list.forEach((i, n) => { names[i] = pool[n]; });
+  G = ctx.create({ order: list, mini, names, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
   meet();
 }
 const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""} ${roleOf(i)}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${creature(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>${xpBar()}`;

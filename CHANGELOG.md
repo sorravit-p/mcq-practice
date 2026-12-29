@@ -9,7 +9,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 - Game mode: hard items can be mini-bosses, and a challenge can wait as the boss at the end. The student may decline
 - Game mode: arenas with small effects and special stickers for mini-bosses and bosses
 - Game mode: experience points and levels. Full points for a right first answer, 30% for beating a monster that came back; a question never gives more than its full points. Kept on the device
-- Game mode: every monster in a bank has a name of its own, without numbers
+- Game mode: monsters get new names in every hunt, without numbers; mini-bosses and bosses keep a name of their own
 - Hints are recorded, without names like the rest, and the notice to students says so
 - Sheet: new tab "Answers" with one row per answer; likely range of results; measured difficulty from 50 students instead of 20
 
