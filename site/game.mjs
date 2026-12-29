@@ -7,16 +7,19 @@ const W = {
   th: { name: "ล่ามอนสเตอร์ตัวหลอก", rule: "มอนสเตอร์แต่ละตัวซ่อนความเข้าใจผิดไว้ ตอบให้ถูกเพื่อจับมันลงสมุดสติกเกอร์ ถ้าพลาด มันจะหนีไปแล้วกลับมาใหม่", short: "ล่าสั้น 5 ตัว", all: n => `ล่าทั้งหมด ${n} ตัว`, note: "ไม่จับเวลา ไม่มีแพ้ สติกเกอร์ทองได้จากการตอบถูกครั้งแรก",
     quit: "เลิกล่า", back: "กลับมาแล้ว!", help: "ไม่ทราบ ขอดูเฉลย", eraser: n => `ใช้ยางลบ (${n})`, gold: "จับได้แล้ว! สติกเกอร์ทอง", silver: "จับได้แล้ว! สติกเกอร์เงิน", ran: n => `${n}หลอกคุณสำเร็จ แล้วหนีไป`, trick: "กลลวงของมัน", again: "มันจะกลับมาอีกครั้ง คราวนี้คุณรู้ทันแล้ว", helped: n => `${n}แอบหนีไประหว่างที่คุณดูเฉลย`, sol: "วิธีทำ", seeSol: "ดูวิธีทำ", next: "ไปต่อ", end: "เปิดสมุดสติกเกอร์", won: "ได้ยางลบ 1 ก้อน! ใช้ลบตัวเลือกผิดเมื่อมอนสเตอร์กลับมา", streak: "จับทองติดกัน", album: "สมุดสติกเกอร์ของคุณ", first: "จับได้ตั้งแต่ครั้งแรก", tricks: "กลลวงที่หลอกคุณได้", none: "ไม่มีตัวไหนหลอกคุณได้เลย", more: "ล่าอีกรอบ", home: "กลับไปหน้าข้อสอบ", leave: "กลับ", g: "ทอง", s: "เงิน", sound: "เสียง", on: "เปิด", off: "ปิด", tries: n => `พลาด ${n} ครั้ง`, caught: "จับแล้ว", wait: "ยังไม่จับ",
     mini: "มินิบอส", boss: "บอส", bossIn: "บอสปรากฏตัว!", bossSay: "บอสคือข้อท้าทายที่ต้องคิดต่อจากที่เรียน ดูจุดอ่อนของมันได้ และถ้าแพ้ คะแนนที่ล่ามาก็ไม่ลด", fight: "สู้กับบอส", flee: "ไว้คราวหน้า", bossGold: "ชนะบอสตั้งแต่ครั้งแรก!", bossSilver: "ชนะบอสแล้ว!", bossRan: n => `${n}ยังไม่แพ้`, rematch: "ตอนนี้คุณรู้กลลวงของมันแล้ว สู้อีกครั้งได้เลย หรือไว้คราวหน้าก็ได้", refight: "สู้อีกครั้ง", bossWait: "ยังไม่ชนะ", hint: "คำใบ้", showHint: "ดูคำใบ้", weak: "จุดอ่อนของบอส", showWeak: "ดูจุดอ่อน",
-    level: "เลเวล", xp: "EXP", gain: n => `+${n} EXP`, had: "เคยได้ EXP จากตัวนี้แล้ว", up: (n, r) => `เลเวลอัป! เลเวล ${n} ${r}`, hunt: n => `ได้ ${n} EXP จากการล่ารอบนี้`, xpNote: "ตอบถูกครั้งแรกได้ EXP ข้อละหนึ่งครั้ง ยิ่งยากยิ่งได้มาก",
+    level: "เลเวล", xp: "EXP", gain: n => `+${n} EXP`, had: "เคยได้ EXP จากข้อนี้แล้ว", up: (n, r) => `เลเวลอัป! เลเวล ${n} ${r}`, hunt: n => `ได้ ${n} EXP จากการล่ารอบนี้`, xpNote: "ตอบถูกครั้งแรกได้ EXP เต็ม จับได้ตอนมันกลับมาก็ได้บางส่วน",
     ranks: ["ดินสอฝึกหัด", "นักล่ามือใหม่", "นักจับกลลวง", "นักสืบตัวหลอก", "ผู้พิชิตมินิบอส", "อัศวินไส้ดินสอ", "จอมยุทธ์สมการ", "ราชาแห่งการล่า", "ตำนานตัวหลอก"],
     bossNote: "ข้อยากเป็นมินิบอส และอาจมีบอสรออยู่ตอนจบ" },
   en: { name: "Mistake Monsters", rule: "Every monster hides a common mistake. Answer correctly to catch it in your sticker book. If it fools you, it runs away and comes back.", short: "Quick hunt: 5", all: n => `Hunt all ${n}`, note: "No timer and no game over. Gold stickers are for first answers.",
     quit: "Stop", back: "It's back!", help: "I don't know, show me", eraser: n => `Use eraser (${n})`, gold: "Caught! Gold sticker", silver: "Caught! Silver sticker", ran: n => `${n} fooled you and ran away`, trick: "Its trick", again: "It will come back. This time you know its trick.", helped: n => `${n} sneaked away while you were looking`, sol: "Solution", seeSol: "See the solution", next: "Go on", end: "Open the sticker book", won: "You got an eraser! Use it to remove a wrong option when a monster returns.", streak: "Gold in a row", album: "Your sticker book", first: "caught on the first answer", tricks: "Tricks that fooled you", none: "No monster fooled you.", more: "Hunt again", home: "Back to the quiz", leave: "Back", g: "gold", s: "silver", sound: "Sound", on: "on", off: "off", tries: n => `missed ${n}×`, caught: "caught", wait: "not caught yet" }
 };
+/* A name goes with the place of the question in the quiz file, not with its content. When the names run out they get a second part, never a number. */
 const NAMES = {
-  th: "ฟูฟู ตุ้มตุ้ม จ๊ะเอ๋ งุบงิบ ป๋องแป๋ง กุกกัก ดุ๊กดิ๊ก หงุงหงิง โบ๋เบ๋ ยุกยิก ปุ๊กลุก ขยุกขยิก อุ๊บอิ๊บ จุ๋มจิ๋ม งัวเงีย ตุ๊บตั๊บ มุบมิบ ฟุ้งฟิ้ง กระดึ๊บ ลั้ลลา แป๋วแหวว ปุกปุย ก๊องแก๊ง บุ๋มบิ๋ม".split(" "),
+  th: "ฟูฟู ตุ้มตุ้ม จ๊ะเอ๋ งุบงิบ ป๋องแป๋ง กุกกัก ดุ๊กดิ๊ก หงุงหงิง โบ๋เบ๋ ยุกยิก ปุ๊กลุก ขยุกขยิก อุ๊บอิ๊บ จุ๋มจิ๋ม งัวเงีย ตุ๊บตั๊บ มุบมิบ ฟุ้งฟิ้ง กระดึ๊บ ลั้ลลา แป๋วแหวว ปุกปุย ก๊องแก๊ง บุ๋มบิ๋ม โมจิ บัวลอย ทองหยอด ขนมครก ลูกชุบ สาคู เฉาก๊วย ลอดช่อง ครองแครง ทองม้วน ฝอยทอง ตะโก้ ข้าวตัง ข้าวเกรียบ ข้าวพอง ปาท่องโก๋ ซาลาเปา เกี๊ยวกรอบ ลูกชิ้น วุ้นเส้น เต้าหู้ เต้าทึง ถั่วงอก ฟักทอง แตงโม มะยม ส้มจี๊ด ลูกตาล มังคุด ลำไย น้อยหน่า กระท้อน ข้าวโพด เห็ดหอม เยลลี่ คุกกี้ วาฟเฟิล พุดดิ้ง โดนัท มาการอง คาราเมล ป๊อปคอร์น โกโก้ ชาเย็น น้ำแข็งไส ไอติม สายไหม อมยิ้ม ขนมปัง แพนเค้ก บราวนี่ ทาร์ตไข่ ก้อนเมฆ สายฟ้า ฟองสบู่ ลูกโป่ง กระดุม ลูกข่าง ว่าวน้อย หิมะ พายุ ดาวตก กังหัน กระดิ่ง ลูกแก้ว ตุ๊กตุ๊ก ปุยฝ้าย ใบเตย ถั่วแดง ลูกหยี นมเย็น เกาลัด".split(" "),
   en: "Fuzzle Wobble Peekaboo Mumble Pompom Bonk Jiggle Whimper Blip Fidget Tubby Squiggle Hiccup Nibbles Snooze Thud Whisper Twinkle Inchy Lala Doodle Fluff Clank Dimple".split(" ")
 };
+const SECOND = { th: ["จอมซน", "จอมป่วน", "จอมแก่น", "ขี้เล่น", "ขี้เซา", "จอมกวน"], en: [" the Sly", " the Loud", " the Sleepy", " the Quick", " the Shy", " the Bold"] };
+export const nameAt = (i, l) => NAMES[l][i % NAMES[l].length] + (["", ...SECOND[l]][Math.floor(i / NAMES[l].length) % 7]);
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 let ctx, app, quiz, TOPICS = [], lang = "th", sound = false, G = null, t = W.th, busy = false, turn = 0;
 const on = (s, f) => app.querySelectorAll(s).forEach(e => e.addEventListener("click", () => busy || f(e)));
@@ -80,7 +83,7 @@ function beep(notes, type = "triangle") {
 }
 
 /* Game */
-const keyOf = i => quiz.items[i].options.findIndex(o => o.correct), nameOf = i => NAMES[lang][i % 24] + (i < 24 ? "" : " " + (Math.floor(i / 24) + 1));
+const keyOf = i => quiz.items[i].options.findIndex(o => o.correct), nameOf = i => nameAt(i, lang);
 const nb = s => s.replace(/มอนสเตอร์ตัวหลอก|มอนสเตอร์|สติกเกอร์|ตัวหลอก|ความเข้าใจผิดไว้|กลับมาใหม่|ครั้งแรก/g, w => `<span class="nb">${w}</span>`);
 function draw(html) { ctx.show(html(t)); }
 const top = () => { const h = app.querySelector("[tabindex='-1']"); h?.focus({ preventScroll: true }); scrollTo(0, 0); };
@@ -105,6 +108,7 @@ function begin(n) {
 const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""} ${roleOf(i)}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${creature(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>${xpBar()}`;
 /* Experience: level L starts at 30 L (L - 1) points, so each level needs 60 more than the one before. */
 export const POINTS = { easy: 10, moderate: 20, hard: 30, challenge: 50 };
+export const COMEBACK = .3;
 export const pointsOf = it => it.challenge ? POINTS.challenge : POINTS[it.difficulty] || 15;
 export const levelOf = xp => Math.floor((1 + Math.sqrt(1 + 4 * xp / 30)) / 2);
 const from = l => 30 * l * (l - 1), rank = l => t.ranks?.[Math.min(l, t.ranks.length) - 1] || "";
@@ -141,8 +145,8 @@ function answer(i, k) {
   let won = false;
   if (right) { r.got = first ? 1 : 2; if (first && roleOf(i) !== "boss" && ++G.streak % 3 === 0) { G.erasers++; won = true; } }
   else { r.miss++; G.streak = 0; G.queue.splice(Math.min(2, G.queue.length), 0, i); }
-  // Experience only for a right first answer, and once for each question (see app.mjs).
-  const before = levelOf(ctx.xp()), gain = right && first ? ctx.earn(i, pointsOf(quiz.items[i])) : 0, up = levelOf(ctx.xp());
+  // Full experience for a right first answer, a part of it for beating a monster that came back. Never more than the full amount for one question (see app.mjs).
+  const before = levelOf(ctx.xp()), full = pointsOf(quiz.items[i]), gain = right ? ctx.earn(i, first ? full : Math.round(full * COMEBACK)) : 0, up = levelOf(ctx.xp());
   G.xp = (G.xp || 0) + gain;
   G.after = { i, k, won, gain, up: up > before ? up : 0 };
   G.opts = null;
@@ -167,7 +171,7 @@ function result(entering = true) {
   const showSol = k === null || (!right && r.miss > 1), sol = `<div class="box sol" lang="${esc(quiz.lang)}"><h3>${t.sol}</h3>${render(it.solution)}</div>`;
   draw(t => `<div class="scene" style="--sky:${SKY[placeOf(i)]}">${ground(placeOf(i))}${hud()}<div class="stage"><div class="hero bob">${HERO}</div>${right ? `<div class="mon enter"><div class="stick g${r.got} ${roleOf(i)}">${creature(i, "happy")}<b>${callOf(i)}</b></div></div>` : boss ? `<div class="mon boss"><div class="bob">${creature(i)}</div></div>` : ""}</div></div>${trail()}
     <div class="wrap"><div class="box ${right ? "good" : "bad"}"><h2 tabindex="-1">${right ? boss ? r.got === 1 ? t.bossGold : t.bossSilver : r.got === 1 ? nb(t.gold) : nb(t.silver) : boss ? t.bossRan(callOf(i)) : k === null ? t.helped(nameOf(i)) : t.ran(nameOf(i))}</h2>
-      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${boss ? t.rematch : t.again}</strong></p>`}${right && r.got === 1 ? `<p class="gain">${gain ? `<b>${t.gain(gain)}</b>` : `<small>${t.had}</small>`}</p>` : ""}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>${up ? `<div class="box levelup"><div>${HERO}</div><p class="hand">${t.up(up, rank(up))}</p></div>` : ""}
+      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${boss ? t.rematch : t.again}</strong></p>`}${right ? `<p class="gain">${gain ? `<b>${t.gain(gain)}</b>` : `<small>${t.had}</small>`}</p>` : ""}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>${up ? `<div class="box levelup"><div>${HERO}</div><p class="hand">${t.up(up, rank(up))}</p></div>` : ""}
       ${showSol ? sol : right ? `<details><summary>${t.seeSol}</summary>${sol}</details>` : ""}
       <div class="row"><button class="go" id="next">${boss && !right ? t.refight : last && G.boss ? t.end : t.next}</button>${boss && !right ? `<button id="give">${t.flee}</button>` : ""}</div></div>`);
   wire(() => result(false));

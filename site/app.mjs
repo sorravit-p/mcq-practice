@@ -256,7 +256,7 @@ function report() {
 }
 function pause() { if (S && since !== null) { save(); since = null; report(); } }
 
-/* Experience is kept for each quiz as item id -> points, so no question can give points twice. The level adds up all quizzes;
+/* Experience is kept for each quiz as item id -> points, so a question never gives more than its full points; a better result later adds the difference. The level adds up all quizzes;
    a file on the preview page counts alone. It stays on this device. */
 const earned = key => store.get("xp:" + key) || {};
 function xpTotal() {
@@ -266,9 +266,10 @@ function xpTotal() {
 }
 function earn(i, points) {
   const got = earned(quiz.key), id = quiz.items[i].id;
-  if (id in got) return 0;
+  const more = points - (Number(got[id]) || 0);
+  if (more <= 0) return 0;
   store.set("xp:" + quiz.key, { ...got, [id]: points });
-  return points;
+  return more;
 }
 
 /* Game mode uses the same saved state, time and recording as the other modes. */
