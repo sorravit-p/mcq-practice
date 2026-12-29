@@ -7,6 +7,11 @@ const SITE = "https://sorravit-p.github.io/mcq-practice/";
 const LOG = "Log";
 const HEAD = ["received", "started", "browser code", "attempt", "seq", "quiz", "version", "mode", "timed", "finished", "seconds", "first answers right", "questions", "answers"];
 
+const COMMENTS = "Comments";
+const COMMENT_HEAD = ["received", "quiz", "version", "mode", "question", "question version", "problem", "comment"];
+const PROBLEMS = { answer: "answer or solution wrong", wording: "wording unclear", explanation: "explanation does not fit", display: "shown wrongly", site: "using the site" };
+const MOST_COMMENTS = 5000;  // the address is public: a flood of comments must not fill the Sheet
+
 function onOpen() {
   SpreadsheetApp.getUi().createMenu("Quiz results").addItem("Update summary", "updateSummary").addToUi();
 }
@@ -14,16 +19,19 @@ function onOpen() {
 /** Run once from the editor: asks for permission and prepares the Sheet. */
 function setup() {
   logSheet();
+  commentSheet();
   settingsSheet();
   updateSummary();
 }
 
-function logSheet() {
+function logSheet() { return tab(LOG, HEAD); }
+function commentSheet() { return tab(COMMENTS, COMMENT_HEAD); }
+function tab(name, head) {
   const book = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = book.getSheetByName(LOG);
+  let sheet = book.getSheetByName(name);
   if (!sheet) {
-    sheet = book.insertSheet(LOG);
-    sheet.appendRow(HEAD);
+    sheet = book.insertSheet(name);
+    sheet.appendRow(head);
     sheet.setFrozenRows(1);
   }
   return sheet;
@@ -55,17 +63,36 @@ function firstDay(value, now) {
 
 /** Opening the web app link in a browser shows whether it works. */
 function doGet() {
-  const n = Math.max(0, logSheet().getLastRow() - 1);
-  return ContentService.createTextOutput("Quiz recording works. Rows in the log: " + n);
+  const rows = sheet => Math.max(0, sheet.getLastRow() - 1);
+  return ContentService.createTextOutput("Quiz recording works. Rows in the log: " + rows(logSheet()) + ". Comments: " + rows(commentSheet()));
 }
 
 function doPost(e) {
-  const row = readResult(e && e.postData && e.postData.contents);
+  const body = e && e.postData && e.postData.contents, comment = readComment(body), row = comment || readResult(body);
   if (!row) return ContentService.createTextOutput("ignored");
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
-  try { logSheet().appendRow([new Date()].concat(row)); } finally { lock.releaseLock(); }
+  try {
+    const sheet = comment ? commentSheet() : logSheet();
+    if (comment && sheet.getLastRow() > MOST_COMMENTS) return ContentService.createTextOutput("full");
+    sheet.appendRow([new Date()].concat(row));
+  } finally { lock.releaseLock(); }
   return ContentService.createTextOutput("ok");
+}
+
+/** A comment on one question or on the site. It carries no browser code, so it cannot be joined with answers. */
+function readComment(body) {
+  if (typeof body !== "string" || body.length > 5000) return null;
+  let d;
+  try { d = JSON.parse(body); } catch (err) { return null; }
+  if (!d || d.v !== 1 || d.kind !== "comment" || typeof d.text !== "string") return null;
+  if (!/^[a-z0-9][a-z0-9-]{0,59}\/[a-z0-9][a-z0-9-]{0,59}$/.test(d.quiz) || !/^[0-9a-f]{10}$/.test(d.revision)) return null;
+  if (["practice", "exam", "redo", "game"].indexOf(d.mode) < 0 || !Object.prototype.hasOwnProperty.call(PROBLEMS, d.problem)) return null;
+  const site = d.problem === "site", text = d.text.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  if (typeof d.item !== "string" || !(site ? d.item === "" : /^[A-Za-z0-9][\w.-]{0,39}$/.test(d.item)) || typeof d.rev !== "string" || !/^([0-9a-f]{8})?$/.test(d.rev)) return null;
+  if (text.length > (site ? 500 : 200) || (site && !text)) return null;
+  // The leading ' makes the Sheet keep the comment as text: no formula, no date.
+  return [d.quiz, "v" + d.revision, d.mode, d.item && "'" + d.item, d.rev && "v" + d.rev, PROBLEMS[d.problem], text && "'" + text];
 }
 
 /** Anyone can send anything here, so every field is checked, and text that a Sheet could run as a formula cannot pass. */

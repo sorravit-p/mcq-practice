@@ -1,7 +1,7 @@
 // The page for teachers: list with hidden quizzes, every question with answers, filters, opening a file and the way to publish it.
 const { fs, assert, chromium, U, SITE, O, readQuiz } = require("./common.js");
 (async()=>{const b=await chromium.launch();const errs=[],Q=readQuiz('bank-th'),K='sample/bank-th';
-const open=async(o={})=>{const c=await b.newContext({viewport:{width:900,height:900},permissions:['clipboard-read','clipboard-write'],...o});await c.route('**/config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export const RECORD_URL=""'}));const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));return p};
+const open=async(o={})=>{const c=await b.newContext({viewport:{width:900,height:900},permissions:['clipboard-read','clipboard-write'],...o});await c.route('**/config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export const RECORD_URL=""'}));const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&!m.location().url.includes('no-such')&&errs.push(m.text()));return p};
 const wide=async(p,n)=>{const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(w<=0,n+' is too wide by '+w)};
 const p=await open();await p.goto(U);await p.waitForSelector('.quiz');assert(!(await p.content()).includes('#teacher'),'students are not sent there');
 await p.goto(U+'#teacher');await p.waitForSelector('.banks');assert.equal(await p.locator('.banks a').count(),4);assert.equal(await p.locator('.banks li',{hasText:'ไม่แสดงในหน้าแรก'}).count(),1);await p.screenshot({path:O+'teacher.png',fullPage:true});
@@ -27,7 +27,7 @@ assert.equal(r.base,'https://github.com/some-one/quiz.site');assert.deepEqual(r.
 assert.equal(r.fresh[2],r.base+'/new/main?filename=quizzes%2Fnew-1%2Fquiz.json');assert.equal(r.bad[2],null);assert.equal(r.upper[2],null);
 // try the file and come back; a fixed quiz without topics or levels; the retired #preview opens the home page; a wrong link
 await p.click('#try');await p.waitForSelector('#p');await p.click('#home');await p.waitForSelector('.publish');await p.click('#home');await p.waitForSelector('#file');
-await p.goto(U+'#teacher/sample/no-such');await p.waitForSelector('.banks');errs.splice(0,errs.length,...errs.filter(e=>!e.includes('404')));await p.goto(U+'#preview');await p.waitForSelector('.quiz');assert(!await p.$('#file'));
+await p.goto(U+'#teacher/sample/no-such');await p.waitForSelector('.banks');await p.goto(U+'#preview');await p.waitForSelector('.quiz');assert(!await p.$('#file'));
 for(const n of ['calculus','matrices-th','calculus-long-th']){await p.goto(U+'#teacher/sample/'+n);await p.waitForFunction(k=>document.querySelectorAll('.item').length===k,readQuiz(n).items.length)}
 // phone, dark
 const m=await open({viewport:{width:360,height:740},colorScheme:'dark'});await m.goto(U+'#teacher');await m.waitForSelector('.banks');await wide(m,'list');await m.goto(U+'#teacher/'+K);await m.waitForSelector('.whole');await wide(m,'whole');await m.screenshot({path:O+'teacher-phone.png'});await m.setViewportSize({width:360,height:2200});await m.screenshot({path:O+'teacher-phone.png'});

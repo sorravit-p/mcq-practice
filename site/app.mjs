@@ -3,6 +3,7 @@ import { recording, code, send, flush } from "./record.mjs";
 import * as Teacher from "./teacher.mjs";
 import * as Game from "./game.mjs";
 import * as Bank from "./bank.mjs";
+import * as Comment from "./comment.mjs";
 
 const T = {
   en: {
@@ -302,7 +303,7 @@ function game(old) {
   if (old) { S = old; since = Date.now(); }
   Game.open({
     app, quiz, drawSet: quiz.bank ? () => drawSet(true) : null, drawBoss: quiz.bank ? drawBoss : null, xp: xpTotal, earn, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
-    show: html => show(html, quiz.title, true),
+    show: html => { show(html, quiz.title, true); Comment.connect(app, quiz, "game"); }, tell: i => recorded() ? Comment.tell(i) : "", feedback: () => recorded() ? Comment.feedback() : "",
     create: state => { S = { id: code(), spent: 0, revision: quiz.revision, mode: "game", redo: false, started: Date.now(), deadline: null, done: false, ...state }; since = Date.now(); save(); return S; },
     save,
     done: () => {
@@ -361,7 +362,8 @@ function question(keepScroll = false) {
     ${!exam && !end && it.hint ? a.hint ? `<div class="note hint"><h2 tabindex="-1" id="hinted">${t.hint}</h2><div lang="${esc(quiz.lang)}">${render(it.hint)}</div></div>` : `<div class="row"><button id="hint">${t.showHint}</button></div>` : ""}
     <div id="note" aria-live="polite"></div>
     ${exam || end ? "" : `<div class="row"><button class="main" id="check" disabled>${t.check}</button><button class="link" id="show">${a.tries.length ? t.show : t.dunno}</button></div>`}
-    <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.title);
+    <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div>${end && recorded() ? Comment.tell(i) : ""}</div>`, quiz.title);
+  Comment.connect(app, quiz, S.mode);
   $("#note").innerHTML = note;
   reach();
   const row = $(".nav"), here = $("[aria-current]", row);
@@ -420,8 +422,9 @@ function finish(late = false) {
       const it = quiz.items[i], a = S.ans[i], first = a.tries[0], key = keyOf(i), ok = first === key;
       return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, S.order.length)}${badge(i)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
         <div class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</div>${options(i, k => k === key ? ["good", ok ? t.youRight : t.correct, true, false] : k === first ? ["bad", t.yours, true, false] : ["", "", true, false]).replaceAll('name="o"', `name="r${n}"`)}
-        ${!ok && first !== undefined ? `<div class="note bad" lang="${esc(quiz.lang)}">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h2>${t.solution}</h2><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div></details>`;
-    }).join("")}</div>`, quiz.title);
+        ${!ok && first !== undefined ? `<div class="note bad" lang="${esc(quiz.lang)}">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h2>${t.solution}</h2><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div>${recorded() ? Comment.tell(i) : ""}</details>`;
+    }).join("")}${recorded() ? Comment.feedback() : ""}</div>`, quiz.title);
+  Comment.connect(app, quiz, S.redo ? "redo" : S.mode);
   on("#leave", leave);
   on("#again", () => start(quiz, quiz.key));
   on("#redo", () => begin("practice", missed, { redo: true }));

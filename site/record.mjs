@@ -1,7 +1,11 @@
 // Sends anonymous results. One attempt may be sent several times; the highest seq is the newest state.
-import { RECORD_URL } from "./config.mjs";
+import * as config from "./config.mjs";
+
+const { RECORD_URL } = config;
 
 export const recording = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(RECORD_URL);
+/** Comments need the Google script of 2026-12-29 or later: an older one would drop them. */
+export const comments = recording && config.COMMENTS === true;
 export const code = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 
 const BOX = "mcqp:outbox";
@@ -44,4 +48,12 @@ export function send(quiz, S) {
     extra: met.map(i => [quiz.items[i].rev || "", Math.min(S.ans[i].hint || 0, 20)])
   } });
   flush();
+}
+
+/** Resolves to true only when the script says that the comment is in the Sheet. */
+export async function sendComment(data) {
+  try {
+    const r = await fetch(RECORD_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(data), signal: AbortSignal.timeout(30000) });
+    return r.ok && await r.text() === "ok";
+  } catch { return false; }
 }

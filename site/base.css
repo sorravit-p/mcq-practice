@@ -35,3 +35,12 @@ img{max-width:100%;height:auto;background:#fff;border-radius:12px;display:block}
 .title .words p{display:inline-block;margin-top:16px;font-size:18px;max-width:560px;background:#fff;border:3px solid var(--deep);border-radius:16px;padding:8px 18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
+/* A problem with a question, and comments on the site (comment.mjs) */
+.tell{margin:22px 0 0;font-size:16px}.tell p{margin:4px 0 8px;color:var(--soft);font-size:15px;line-height:1.5}
+.tellme{border:0;background:none;box-shadow:none!important;color:var(--soft);font:400 15px/1.4 Sarabun,sans-serif;text-decoration:underline;min-height:44px;padding:4px 0;transform:none!important}
+.ask{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:14px 16px}.ask fieldset{border:0;margin:0;padding:0}.ask legend{font-weight:700;padding:0}.ask h2{font-size:20px;line-height:1.4;margin:0}
+.ask fieldset label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.ask [type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:#7a5cf0}
+.ask textarea{display:block;width:100%;margin-top:4px;font:inherit;line-height:1.5;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;resize:vertical}.more-on{margin-top:8px}
+.ask .do{display:flex;gap:18px;align-items:center;margin-top:6px}.ask .send{min-height:44px;font-size:16px;padding:4px 20px;background:var(--sun)}.tell .told{margin:0}.tell .told:focus{outline:none}.ask .told:not(:empty){margin-top:8px;color:inherit}
+.whole-site{margin:34px 0 0}
+@media print{.tell{display:none}}

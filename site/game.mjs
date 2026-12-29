@@ -183,7 +183,7 @@ function result(entering = true) {
     <div class="wrap"><div class="box ${right ? "good" : "bad"}"><h2 tabindex="-1">${right ? boss ? r.got === 1 ? t.bossGold : t.bossSilver : r.got === 1 ? nb(t.gold) : nb(t.silver) : boss ? t.bossRan(callOf(i)) : k === null ? t.helped(nameOf(i)) : t.ran(nameOf(i))}</h2>
       ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${boss ? t.rematch : t.again}</strong></p>`}${right ? `<p class="gain">${gain ? `<b>${t.gain(gain)}</b>` : `<small>${t.had}</small>`}</p>` : ""}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>${up ? `<div class="box levelup"><div>${HERO}</div><p class="hand">${t.up(up, rank(up))}</p></div>` : ""}
       ${showSol ? sol : right ? `<details><summary>${t.seeSol}</summary>${sol}</details>` : ""}
-      <div class="row"><button class="go" id="next">${boss && !right ? t.refight : last && G.boss ? t.end : t.next}</button>${boss && !right ? `<button id="give">${t.flee}</button>` : ""}</div></div>`);
+      <div class="row"><button class="go" id="next">${boss && !right ? t.refight : last && G.boss ? t.end : t.next}</button>${boss && !right ? `<button id="give">${t.flee}</button>` : ""}</div>${right || showSol ? ctx.tell(i) : ""}</div>`);
   wire(() => result(false));
   on("#next", () => last ? end() : meet());
   on("#give", () => { G.queue = []; album(); });
@@ -212,7 +212,7 @@ function album() {
     ${xpBar()}<p class="soft" style="margin:8px 0 0"><b class="hand">${rank(levelOf(ctx.xp()))}</b> · ${t.hunt(G.xp || 0)}</p>
     <div class="book">${all.map(i => { const r = G.ans[i]; return r.got ? `<div class="stick g${r.got} ${roleOf(i)}">${creature(i, "happy")}<b>${callOf(i)}</b>${roleOf(i) ? `<span class="stars" aria-hidden="true">${roleOf(i) === "boss" ? "★★★" : "★★"}</span>` : ""}<small>${r.got === 1 ? t.g : t.s}${r.miss ? ", " + t.tries(r.miss) : ""}</small></div>` : `<div class="stick" style="background:none;color:var(--soft);border:4px dashed var(--line);box-shadow:none"><div style="filter:brightness(0);opacity:.35">${creature(i)}</div><b>?</b><small>${t.wait}</small></div>`; }).join("")}</div>
     <h2 style="margin-bottom:12px">${t.tricks}</h2>${fooled.length ? fooled.map(i => `<div class="trick">${creature(i)}<div lang="${esc(quiz.lang)}"><b class="hand">${callOf(i)}</b>${[...new Set(G.ans[i].tries.filter(k => k >= 0 && k !== keyOf(i)))].map(k => `<div>${render(quiz.items[i].options[k].feedback)}</div>`).join("")}<details><summary>${t.seeSol}</summary><div class="stem">${render(quiz.items[i].stem)}</div>${render(quiz.items[i].solution)}</details></div></div>`).join("") : `<p>${t.none}</p>`}
-    <div class="row"><button class="go" id="more">${t.more}</button><button id="home">${t.home}</button></div></div>`);
+    <div class="row"><button class="go" id="more">${t.more}</button><button id="home">${t.home}</button></div>${ctx.feedback()}</div>`);
   on("#more", () => begin(list.length)); on("#home", ctx.exit);
   beep([523, 659, 784, 659, 784, 1047]); top();
 }

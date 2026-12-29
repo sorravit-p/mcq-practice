@@ -14,11 +14,11 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 - [x] Table of single answers to export
 - [x] Real banks on the home page instead of the sample quizzes
 - [x] Challenges for the bank on sequences and series
+- [ ] "Report a problem" on an item and a comment box on the results page: built, to be switched on when the Google script is updated
 - [x] Page for teachers: all questions with answers, and checking and publishing a quiz file
 
 ## Ideas
 
-- "Report a problem" on an item, sent with the anonymous results (needs a new version of the Google script)
 - The pencil hero gets new clothes at higher levels
 
 ## Parked

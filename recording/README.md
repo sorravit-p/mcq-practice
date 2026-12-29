@@ -5,6 +5,8 @@ The page sends each attempt to a Google Apps Script web app, which adds a row to
 **Recorded:** a random code per browser, quiz and version, mode, start time, time spent, the first and later answers to each question,
 the version of the question, and whether a hint was opened.
 **Not recorded:** names, emails, student IDs. Students see this before they start and can switch it off.
+**Comments** are sent only when a student presses "ส่ง": a problem with one question, or a remark on using the site. They carry no browser code, so they cannot be
+joined with answers, but a student may still type a name.
 Quiz files opened from a device are never recorded.
 
 ## Set up (once)
@@ -21,6 +23,9 @@ Quiz files opened from a device are never recorded.
 After a change to Code.gs, paste it again and save. The menu uses the saved code at once. Only a change to how results are received (`doPost`)
 also needs **Deploy → Manage deployments → pencil → Version: New version**. The link stays the same.
 
+**Comments** need this new version. Afterwards the link must say "Quiz recording works. Rows in the log: … Comments: …". Only then set `COMMENTS = true` in `site/config.mjs`:
+before that the page shows no comment box, because an older script would drop the comments.
+
 ## Read the results
 
 In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if the menu is missing).
@@ -31,6 +36,7 @@ In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if th
   "Likely range" says how far the share may be from the true one (95 %). A measured difficulty is given from 50 students on, and not for challenges.
 - **Answers:** one row for every answer, to export (File → Download, with this tab open). Attempt 1 is the first time a browser answered the question, over all sets;
   0 means "I don't know". "After a hint" and "question version" are empty for results from before they were recorded. The browser numbers are new at each update, so two exports cannot be joined.
+- **Comments:** what students reported, newest last. The question is named by its id; find it on the page for teachers (`#teacher`). Rows may be deleted. After 5000 comments no more are taken until some are deleted.
 - **Log:** every message received. One attempt can have several rows; the highest `seq` is the newest. Do not edit it.
 
 Practice results are a guide, not a measurement: students choose to take part, may guess or use notes, may use two devices,
