@@ -25,9 +25,9 @@ const r=await p.evaluate(async()=>{const T=await import('./teacher.mjs');const b
  T.connect(box,{q:{title:'A',course:'C'},text:'',name:'x.json'},all,base);const same=get();return{base,none:[T.repo('127.0.0.1','/a/'),T.repo('a.github.io','/'),T.repo('a.github.io.evil.com','/b/')],same,fresh:put('new-1','quiz'),bad:put('../x','quiz'),upper:put('Calc','quiz')}});
 assert.equal(r.base,'https://github.com/some-one/quiz.site');assert.deepEqual(r.none,['','','']);assert.deepEqual(r.same.slice(0,3),['calc','bank',r.base+'/edit/main/quizzes/calc/bank.json']);assert(r.same[3].includes('แทนที่'));
 assert.equal(r.fresh[2],r.base+'/new/main?filename=quizzes%2Fnew-1%2Fquiz.json');assert.equal(r.bad[2],null);assert.equal(r.upper[2],null);
-// try the file and come back; a fixed quiz without topics or levels; the old address; a wrong link
+// try the file and come back; a fixed quiz without topics or levels; the retired #preview opens the home page; a wrong link
 await p.click('#try');await p.waitForSelector('#p');await p.click('#home');await p.waitForSelector('.publish');await p.click('#home');await p.waitForSelector('#file');
-await p.goto(U+'#teacher/sample/no-such');await p.waitForSelector('.banks');errs.splice(0,errs.length,...errs.filter(e=>!e.includes('404')));await p.goto(U+'#preview');await p.waitForSelector('#file');
+await p.goto(U+'#teacher/sample/no-such');await p.waitForSelector('.banks');errs.splice(0,errs.length,...errs.filter(e=>!e.includes('404')));await p.goto(U+'#preview');await p.waitForSelector('.quiz');assert(!await p.$('#file'));
 for(const n of ['calculus','matrices-th','calculus-long-th']){await p.goto(U+'#teacher/sample/'+n);await p.waitForFunction(k=>document.querySelectorAll('.item').length===k,readQuiz(n).items.length)}
 // phone, dark
 const m=await open({viewport:{width:360,height:740},colorScheme:'dark'});await m.goto(U+'#teacher');await m.waitForSelector('.banks');await wide(m,'list');await m.goto(U+'#teacher/'+K);await m.waitForSelector('.whole');await wide(m,'whole');await m.screenshot({path:O+'teacher-phone.png'});await m.setViewportSize({width:360,height:2200});await m.screenshot({path:O+'teacher-phone.png'});

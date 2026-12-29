@@ -98,7 +98,7 @@ async function home(message = "") {
   <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
   </div>`, "MCQ practice");
 }
-/* #teacher: every quiz with its answers, and a quiz file before it is published. Students are not sent here. #preview is the old address. */
+/* #teacher: every quiz with its answers, and a quiz file before it is published. Students are not sent here. */
 const published = async () => { try { const r = await fetch("teacher.json", { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } };
 let opened = null;
 async function teacher(message = "") {
@@ -150,7 +150,7 @@ async function openFile(file) {
 /* Start */
 async function route() {
   const path = decodeURIComponent(location.hash.slice(1));
-  if (path === "teacher" || path === "preview") return teacher();
+  if (path === "teacher") return teacher();
   const all = path.startsWith("teacher/"), key = all ? path.slice(8) : path;
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(key)) return home();
   const mine = ++visit;
@@ -282,7 +282,7 @@ function report() {
 function pause() { if (S && since !== null) { save(); since = null; report(); } }
 
 /* Experience is kept for each quiz as item id -> points, so a question never gives more than its full points; a better result later adds the difference. The level adds up all quizzes;
-   a file on the preview page counts alone. It stays on this device. */
+   a file on the page for teachers counts alone. It stays on this device. */
 const earned = key => store.get("xp:" + key) || {};
 function xpTotal() {
   let keys = [quiz.key];
