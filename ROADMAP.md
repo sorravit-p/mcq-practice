@@ -13,7 +13,7 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 - [x] Challenges with hints, and bosses in game mode
 - [x] Table of single answers to export
 - [x] Real banks on the home page instead of the sample quizzes
-- [ ] Challenges for the bank on sequences and series
+- [x] Challenges for the bank on sequences and series
 
 ## Ideas
 
