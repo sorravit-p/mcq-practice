@@ -35,14 +35,22 @@ def fingerprint(x, n):
     return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:n]
 
 
-def convert(P, folder, course):
+def convert(P, folder, course, no_challenges=False):
     if not isinstance(P, dict) or not isinstance(P.get("items"), list):
         sys.exit("ERROR: the file needs PAPER = {..., 'items': [...]}")
     bank = bool(P.get("bank"))
     if bank and (no_id := [str(it.get("n") or k) for k, it in enumerate(P["items"], 1) if not it.get("id")]):
         sys.exit("ERROR: every item of a bank needs its own 'id' that never changes. Missing in item " + ", ".join(no_id))
-    missing, items = [], []
+    missing, items, waiting = [], [], []
     for it in P["items"]:
+        # Content that the author has not confirmed as taught stays out of the public file; "challenge: ..." is confirmed.
+        taught = str(it.get("needs_taught") or "").strip()
+        challenge = taught.startswith("challenge:")
+        if taught and not challenge:
+            waiting.append(f"{it.get('id') or it.get('n')}: {taught}")
+            continue
+        if challenge and no_challenges:
+            continue
         n, opts, key, fb = it.get("n"), it.get("options") or [], it.get("key"), it.get("feedback") or []
         if not isinstance(key, int) or not 1 <= key <= len(opts):
             sys.exit(f"ERROR: item {n}: key must be a whole number from 1 to {len(opts)}")
@@ -65,12 +73,18 @@ def convert(P, folder, course):
                 new[f] = it[f]
         if it.get("keep_order"):
             new["keep_order"] = True
+        if challenge:
+            new["challenge"] = True
+        if it.get("hint"):
+            new["hint"] = embed(it["hint"], folder)
         # Results of an item stay comparable for as long as its question and options stay the same.
         new["rev"] = fingerprint([new["stem"], [[o["text"], o["correct"]] for o in new["options"]]], 8)
         items.append(new)
     if missing:
         sys.exit("ERROR: these wrong options have no student feedback. Add a 'feedback' list to the item\n"
                  "(one text per option, written to the student):\n" + "\n".join(missing))
+    if waiting:
+        print("Waiting for the author, not in the file:\n  " + "\n  ".join(waiting))
     header = P.get("header") or []
     q = {"format": FORMAT, "title": P.get("title") or "", "course": course or P.get("course") or "",
          "lang": P.get("lang") or "en", "labels": P.get("labels") or list("ABCDE"), "minutes": P.get("minutes"),
@@ -90,11 +104,12 @@ def main():
     a.add_argument("paper", type=Path)
     a.add_argument("--course", help="course name shown to students (else PAPER['course'])")
     a.add_argument("--out", type=Path, required=True, help="quizzes/<course>/<name>.json")
+    a.add_argument("--no-challenges", action="store_true", help="leave the challenge items out")
     a = a.parse_args()
     if a.out.suffix != ".json" or not all(SLUG.fullmatch(x) for x in (a.out.stem, a.out.resolve().parent.name)):
         sys.exit("ERROR: --out needs a folder and a .json name in lowercase letters, digits and hyphens")
     P = json.loads(a.paper.read_text(encoding="utf-8")) if a.paper.suffix == ".json" else runpy.run_path(str(a.paper)).get("PAPER")
-    q = convert(P, a.paper.resolve().parent, a.course)
+    q = convert(P, a.paper.resolve().parent, a.course, a.no_challenges)
     if bad := problems(q):
         sys.exit("ERROR: no file written.\n" + "\n".join("  " + b for b in bad))
     try:
@@ -108,6 +123,8 @@ def main():
     if changed:
         print("Changed since the last version of this file: " + ", ".join(changed) + "\n  A corrected typing error is fine. If the question or an option means something else now, or options moved, "
               "give the item a new id, or old and new results will be mixed.")
+    if extra := [i["id"] for i in q["items"] if i.get("challenge")]:
+        print(f"Challenges ({len(extra)}, not counted below): " + ", ".join(extra))
     if q.get("topics"):
         print("\n".join(coverage(q)))
     print("This file is public once pushed. It contains the answers and feedback, and no other lecturer notes.")

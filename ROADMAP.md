@@ -10,6 +10,8 @@ What is planned, parked or decided against. What was done is in CHANGELOG.md.
 - [x] Draw items the student has not seen first; never two of one `group`
 - [x] Exam mode: time is the sum of the chosen items
 - [x] Recording: results by item over all versions of a bank, and the measured difficulty beside the estimate
+- [x] Challenges with hints, and bosses in game mode
+- [x] Table of single answers to export
 - [ ] Replace the sample quizzes by real ones
 
 ## Ideas

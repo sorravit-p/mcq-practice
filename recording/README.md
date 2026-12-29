@@ -2,7 +2,8 @@
 
 The page sends each attempt to a Google Apps Script web app, which adds a row to a Sheet that only its owner can open.
 
-**Recorded:** a random code per browser, quiz and version, mode, start time, time spent, the first and later answers to each question.
+**Recorded:** a random code per browser, quiz and version, mode, start time, time spent, the first and later answers to each question,
+the version of the question, and whether a hint was opened.
 **Not recorded:** names, emails, student IDs. Students see this before they start and can switch it off.
 Quiz files opened from a device are never recorded.
 
@@ -27,6 +28,9 @@ In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if th
 - **Settings:** a start date. Only results received from that day on are counted, for example for one semester. Empty counts everything.
 - **Quizzes:** how much each quiz is used.
 - **Questions:** from the first time each browser met a question (since the start date), in practice, exam or game: how many were right at first, and the most common wrong answer with what it means.
+  "Likely range" says how far the share may be from the true one (95 %). A measured difficulty is given from 50 students on, and not for challenges.
+- **Answers:** one row for every answer, to export (File → Download, with this tab open). Attempt 1 is the first time a browser answered the question, over all sets;
+  0 means "I don't know". "After a hint" and "question version" are empty for results from before they were recorded. The browser numbers are new at each update, so two exports cannot be joined.
 - **Log:** every message received. One attempt can have several rows; the highest `seq` is the newest. Do not edit it.
 
 Practice results are a guide, not a measurement: students choose to take part, may guess or use notes, may use two devices,

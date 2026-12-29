@@ -16,6 +16,7 @@ for (const file of process.argv.slice(2)) {
   check("intro", quiz.intro);
   quiz.items.forEach((item, i) => {
     check(`item ${i + 1}`, item.stem);
+    check(`item ${i + 1}, hint`, item.hint);
     check(`item ${i + 1}, solution`, item.solution);
     item.options.forEach((o, k) => { check(`item ${i + 1}, option ${k + 1}`, o.text); check(`item ${i + 1}, feedback ${k + 1}`, o.feedback); });
   });

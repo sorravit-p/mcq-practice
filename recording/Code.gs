@@ -86,6 +86,12 @@ function readResult(body) {
     if (!whole(a[1], 1, 20) || !Array.isArray(a[2]) || a[2].length > 20 || !a[2].every(k => whole(k, 0, 20)) || (a[3] !== 0 && a[3] !== 1)) return null;
     seen["_" + a[0]] = true;
   }
+  // Pages since December 2026 also send, for each answer, the version of the item and before which answer the hint was opened (0 = never).
+  if (d.extra !== undefined) {
+    if (!Array.isArray(d.extra) || d.extra.length !== d.answers.length) return null;
+    if (!d.extra.every(x => Array.isArray(x) && x.length === 2 && typeof x[0] === "string" && /^([0-9a-f]{8})?$/.test(x[0]) && whole(x[1], 0, 20))) return null;
+    d.answers = d.answers.map((a, n) => a.concat(d.extra[n]));
+  }
   const right = d.answers.filter(a => a[2][0] === a[1]).length;
   // The version gets a leading "v", or the Sheet would turn one such as 12345e6789 into a number.
   return [new Date(d.started), d.who, d.attempt, d.seq, d.quiz, "v" + d.revision, d.mode, d.timed, d.done, d.seconds, right, d.of, JSON.stringify(d.answers)];
@@ -107,6 +113,7 @@ function updateSummary() {
   const out = summarise(rows, quizzes);
   write("Quizzes", out.quizzes);
   write("Questions", out.questions);
+  write("Answers", answerTable(rows));
   settings.getRange("B2").setValue(new Date());
   settings.getRange("B3").setValue(rows.length);
 }
@@ -115,6 +122,7 @@ function write(name, table) {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = book.getSheetByName(name) || book.insertSheet(name);
   sheet.clear();
+  if (sheet.getMaxRows() < table.length) sheet.insertRowsAfter(sheet.getMaxRows(), table.length - sheet.getMaxRows());
   // Quiz texts are shown as text, also when they begin with "=".
   const safe = table.map(r => r.map(x => typeof x === "string" && /^[=+\-@']/.test(x) ? "'" + x : x));
   sheet.getRange(1, 1, safe.length, safe[0].length).setValues(safe).setVerticalAlignment("top");
@@ -122,14 +130,48 @@ function write(name, table) {
   sheet.setFrozenRows(1);
 }
 
+/** The newest state of every attempt, oldest attempt first. */
+function newest(rows) {
+  const latest = {};
+  rows.forEach(r => { const o = latest[r[3]]; if (!o || r[4] > o[4]) latest[r[3]] = r; });
+  return Object.keys(latest).map(k => latest[k]).sort((a, b) => new Date(a[1]) - new Date(b[1]));
+}
+
+/**
+ * One row for every answer, to export. Attempt 1 is the first time this browser answered the question, over all sets and modes.
+ * Browsers get new random numbers at each update, so that two exports cannot be joined.
+ */
+function answerTable(rows) {
+  const attempts = newest(rows), count = {}, out = [];
+  const codes = Object.keys(attempts.reduce((o, r) => { o[r[2]] = true; return o; }, {}));
+  for (let i = codes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = codes[i]; codes[i] = codes[j]; codes[j] = x; }
+  const number = {}; codes.forEach((c, i) => { number[c] = i + 1; });
+  attempts.forEach(r => {
+    const day = new Date(r[0]); day.setHours(0, 0, 0, 0);
+    JSON.parse(r[13]).forEach(a => {
+      const chosen = a[2].length ? a[2] : [0], id = r[2] + " " + r[5] + " " + a[0];
+      chosen.forEach((k, n) => {
+        count[id] = (count[id] || 0) + 1;
+        out.push([r[5], a[0], a[4] ? "v" + a[4] : "", k, count[id], k === a[1] ? "yes" : "no", a.length > 5 ? (a[5] && n + 1 >= a[5] ? "yes" : "no") : "", r[7], day, number[r[2]]]);
+      });
+    });
+  });
+  out.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[9] - b[9] || a[4] - b[4]);
+  return [["quiz", "question", "question version", "option chosen (0 = \"I don't know\")", "attempt", "correct", "after a hint", "mode", "date", "browser number (new at each update)"]].concat(out);
+}
+
+/** 95 % range (Wilson) for a share of `right` in `n` answers. */
+function likely(right, n) {
+  const z = 1.96, p = right / n, mid = p + z * z / (2 * n), half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)), all = 1 + z * z / n;
+  return Math.round(100 * (mid - half) / all) + "-" + Math.round(100 * (mid + half) / all) + "%";
+}
+
 /**
  * Quizzes: use. Questions: understanding, from the FIRST time each browser met a question of a quiz version, in any mode,
  * because later answers and redos show memory of the solutions. A short game covers only some questions, so this goes by question.
  */
 function summarise(rows, quizzes) {
-  const latest = {};
-  rows.forEach(r => { const o = latest[r[3]]; if (!o || r[4] > o[4]) latest[r[3]] = r; });
-  const attempts = Object.keys(latest).map(k => latest[k]).sort((a, b) => new Date(a[1]) - new Date(b[1]));
+  const attempts = newest(rows);
   // A bank grows, and its items keep their ids: all its versions are counted together.
   const isBank = path => !!(quizzes[path] && quizzes[path].bank), name = r => r[5] + (isBank(r[5]) ? "" : " " + r[6]);
   const groups = {};
@@ -140,7 +182,7 @@ function summarise(rows, quizzes) {
   const level = share => share >= 0.7 ? "easy" : share >= 0.4 ? "moderate" : "hard";   // as in FORMAT.md
 
   const top = [["course", "quiz", "version", "browsers", "attempts", "of these, games", "finished", "redos of missed questions", "median minutes (finished)", "average score (first attempts, whole quiz finished; bank: all first answers)", "last used"]];
-  const low = [["course", "quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers", "difficulty (estimate)", "difficulty (measured, from 20 students)"]];
+  const low = [["course", "quiz", "version", "question", "topic", "answered by", "right at first", "said \"I don't know\"", "right after another try", "most common wrong answer", "chosen by", "what it means", "all first answers", "difficulty (estimate)", "difficulty (measured, from 50 students)", "right at first: likely range"]];
   Object.keys(groups).sort().forEach(g => {
     const all = groups[g], path = all[0][5], bank = isBank(path), version = bank ? "all" : all[0][6];
     const course = quizzes[path] ? quizzes[path].course : "";
@@ -154,12 +196,15 @@ function summarise(rows, quizzes) {
       if (!met[r[2] + " " + a[0]]) fresh.push(a);
       met[r[2] + " " + a[0]] = true;
     }));
-    const mean = bank ? (fresh.length ? count(fresh, a => a[2][0] === a[1]) / fresh.length : null) : firstDone.length ? firstDone.reduce((s, r) => s + r[11] / r[12], 0) / firstDone.length : null;
+    const isChallenge = id => !!(quizzes[path] && quizzes[path].items.some(i => i.id === id && i.challenge)), usual = fresh.filter(a => !isChallenge(a[0]));
+    const mean = bank ? (usual.length ? count(usual, a => a[2][0] === a[1]) / usual.length : null) : firstDone.length ? firstDone.reduce((s, r) => s + r[11] / r[12], 0) / firstDone.length : null;
     top.push([course, path, version, Object.keys(people).length, full.length, count(full, r => r[7] === "game"), done.length, all.length - full.length,
       done.length ? Math.round(middle(done.map(r => r[10])) / 6) / 10 : "", mean === null ? "" : Math.round(100 * mean) + "%", new Date(Math.max.apply(null, all.map(r => +new Date(r[1]))))]);
 
     const items = {}, order = [];
-    fresh.forEach(a => {
+    // Answers to an older version of a changed question are not mixed in. Old rows without a version are kept.
+    const now = {}; if (bank) quizzes[path].items.forEach(i => { now[i.id] = i.rev; });
+    fresh.filter(a => !a[4] || !now[a[0]] || a[4] === now[a[0]]).forEach(a => {
       if (!items["_" + a[0]]) { items["_" + a[0]] = []; order.push(a[0]); }
       items["_" + a[0]].push(a);
     });
@@ -177,7 +222,7 @@ function summarise(rows, quizzes) {
         pct(count(missed, a => a[2].slice(1).indexOf(key) >= 0), missed.length),
         wrong ? letter(wrong) + (option ? ": " + option.text.slice(0, 300) : "") : "", wrong ? pct(chosen[wrong], list.length) : "", option ? option.feedback.slice(0, 1000) : "",
         Object.keys(chosen).map(Number).sort((a, b) => a - b).map(k => letter(k) + (k === key ? " (correct)" : "") + ": " + chosen[k]).join(", "),
-        item && item.difficulty || "", list.length < 20 ? "" : level(count(list, a => a[2][0] === key) / list.length)]);
+        item ? item.challenge ? "challenge" : item.difficulty || "" : "", list.length < 50 || item && item.challenge ? "" : level(count(list, a => a[2][0] === key) / list.length), likely(count(list, a => a[2][0] === key), list.length)]);
     });
   });
   return { quizzes: top, questions: low };

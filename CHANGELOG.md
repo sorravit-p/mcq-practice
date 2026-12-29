@@ -2,6 +2,13 @@
 
 Changes that a student or author would notice, newest first. Details are in the commit history.
 
+## 2026-12-29
+
+- Challenges: items with a hint, switched on by the student, never in an exam, counted apart
+- Game mode: hard items can be mini-bosses, and a challenge can wait as the boss at the end. The student may decline
+- Hints are recorded, without names like the rest, and the notice to students says so
+- Sheet: new tab "Answers" with one row per answer; likely range of results; measured difficulty from 50 students instead of 20
+
 ## 2026-12-28
 
 - Item banks: practise only the items missed before, and see progress by topic (kept on the device)

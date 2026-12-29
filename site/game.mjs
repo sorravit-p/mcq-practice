@@ -1,10 +1,13 @@
 // Game mode: every question is a monster, and every wrong option is one of its tricks.
+// Hard items are mini-bosses (one for every five items). A challenge may appear as the boss after the hunt; the student may decline.
 // First answers count as in practice. A missed monster returns two questions later. No timer and no game over.
 import { render, esc } from "./render.mjs";
 
 const W = {
   th: { name: "ล่ามอนสเตอร์ตัวหลอก", rule: "มอนสเตอร์แต่ละตัวซ่อนความเข้าใจผิดไว้ ตอบให้ถูกเพื่อจับมันลงสมุดสติกเกอร์ ถ้าพลาด มันจะหนีไปแล้วกลับมาใหม่", short: "ล่าสั้น 5 ตัว", all: n => `ล่าทั้งหมด ${n} ตัว`, note: "ไม่จับเวลา ไม่มีแพ้ สติกเกอร์ทองได้จากการตอบถูกครั้งแรก",
-    quit: "เลิกล่า", back: "กลับมาแล้ว!", help: "ไม่ทราบ ขอดูเฉลย", eraser: n => `ใช้ยางลบ (${n})`, gold: "จับได้แล้ว! สติกเกอร์ทอง", silver: "จับได้แล้ว! สติกเกอร์เงิน", ran: n => `${n}หลอกคุณสำเร็จ แล้วหนีไป`, trick: "กลลวงของมัน", again: "มันจะกลับมาอีกครั้ง คราวนี้คุณรู้ทันแล้ว", helped: n => `${n}แอบหนีไประหว่างที่คุณดูเฉลย`, sol: "วิธีทำ", seeSol: "ดูวิธีทำ", next: "ไปต่อ", end: "เปิดสมุดสติกเกอร์", won: "ได้ยางลบ 1 ก้อน! ใช้ลบตัวเลือกผิดเมื่อมอนสเตอร์กลับมา", streak: "จับทองติดกัน", album: "สมุดสติกเกอร์ของคุณ", first: "จับได้ตั้งแต่ครั้งแรก", tricks: "กลลวงที่หลอกคุณได้", none: "ไม่มีตัวไหนหลอกคุณได้เลย", more: "ล่าอีกรอบ", home: "กลับไปหน้าข้อสอบ", leave: "กลับ", g: "ทอง", s: "เงิน", sound: "เสียง", on: "เปิด", off: "ปิด", tries: n => `พลาด ${n} ครั้ง`, caught: "จับแล้ว", wait: "ยังไม่จับ" },
+    quit: "เลิกล่า", back: "กลับมาแล้ว!", help: "ไม่ทราบ ขอดูเฉลย", eraser: n => `ใช้ยางลบ (${n})`, gold: "จับได้แล้ว! สติกเกอร์ทอง", silver: "จับได้แล้ว! สติกเกอร์เงิน", ran: n => `${n}หลอกคุณสำเร็จ แล้วหนีไป`, trick: "กลลวงของมัน", again: "มันจะกลับมาอีกครั้ง คราวนี้คุณรู้ทันแล้ว", helped: n => `${n}แอบหนีไประหว่างที่คุณดูเฉลย`, sol: "วิธีทำ", seeSol: "ดูวิธีทำ", next: "ไปต่อ", end: "เปิดสมุดสติกเกอร์", won: "ได้ยางลบ 1 ก้อน! ใช้ลบตัวเลือกผิดเมื่อมอนสเตอร์กลับมา", streak: "จับทองติดกัน", album: "สมุดสติกเกอร์ของคุณ", first: "จับได้ตั้งแต่ครั้งแรก", tricks: "กลลวงที่หลอกคุณได้", none: "ไม่มีตัวไหนหลอกคุณได้เลย", more: "ล่าอีกรอบ", home: "กลับไปหน้าข้อสอบ", leave: "กลับ", g: "ทอง", s: "เงิน", sound: "เสียง", on: "เปิด", off: "ปิด", tries: n => `พลาด ${n} ครั้ง`, caught: "จับแล้ว", wait: "ยังไม่จับ",
+    mini: "มินิบอส", boss: "บอส", bossIn: "บอสปรากฏตัว!", bossSay: "บอสคือข้อท้าทายที่ต้องคิดต่อจากที่เรียน ดูจุดอ่อนของมันได้ และถ้าแพ้ คะแนนที่ล่ามาก็ไม่ลด", fight: "สู้กับบอส", flee: "ไว้คราวหน้า", bossGold: "ชนะบอสตั้งแต่ครั้งแรก!", bossSilver: "ชนะบอสแล้ว!", bossRan: n => `${n}ยังไม่แพ้`, rematch: "ตอนนี้คุณรู้กลลวงของมันแล้ว สู้อีกครั้งได้เลย หรือไว้คราวหน้าก็ได้", refight: "สู้อีกครั้ง", bossWait: "ยังไม่ชนะ", hint: "คำใบ้", showHint: "ดูคำใบ้", weak: "จุดอ่อนของบอส", showWeak: "ดูจุดอ่อน",
+    bossNote: "ข้อยากเป็นมินิบอส และอาจมีบอสรออยู่ตอนจบ" },
   en: { name: "Mistake Monsters", rule: "Every monster hides a common mistake. Answer correctly to catch it in your sticker book. If it fools you, it runs away and comes back.", short: "Quick hunt: 5", all: n => `Hunt all ${n}`, note: "No timer and no game over. Gold stickers are for first answers.",
     quit: "Stop", back: "It's back!", help: "I don't know, show me", eraser: n => `Use eraser (${n})`, gold: "Caught! Gold sticker", silver: "Caught! Silver sticker", ran: n => `${n} fooled you and ran away`, trick: "Its trick", again: "It will come back. This time you know its trick.", helped: n => `${n} sneaked away while you were looking`, sol: "Solution", seeSol: "See the solution", next: "Go on", end: "Open the sticker book", won: "You got an eraser! Use it to remove a wrong option when a monster returns.", streak: "Gold in a row", album: "Your sticker book", first: "caught on the first answer", tricks: "Tricks that fooled you", none: "No monster fooled you.", more: "Hunt again", home: "Back to the quiz", leave: "Back", g: "gold", s: "silver", sound: "Sound", on: "on", off: "off", tries: n => `missed ${n}×`, caught: "caught", wait: "not caught yet" }
 };
@@ -29,6 +32,18 @@ function monster(i, mood = "", z = zone(i)) {
   const mouth = happy ? `<path d="M76 124Q100 158 124 124Z" fill="#7a1f3d"/><path d="M58 122h1M141 122h1" stroke="#ff5a8a" stroke-width="13"/>` : [`<path d="M74 124Q100 160 126 124Z" fill="#7a1f3d"/><path d="M84 125v9h10v-8M108 126v8h9v-9" fill="#fff" stroke-width="3"/>`, `<path d="M80 128Q100 146 120 128" fill="none"/><path d="M108 135v10h9v-13" fill="#fff" stroke-width="3"/>`, `<ellipse cx="100" cy="133" rx="13" ry="11" fill="#7a1f3d"/>`, `<path d="M72 126l9 10 9-10 10 10 9-10 10 10 9-10" fill="none"/>`][(i * 3 + z) % 4];
   const spots = Array.from({ length: 4 }, () => { const q = r() * 6.28, d = 30 + r() * 16; return `<circle cx="${(100 + d * Math.cos(q)).toFixed(0)}" cy="${(108 + d * Math.sin(q)).toFixed(0)}" r="${(4 + r() * 5).toFixed(0)}" fill="#fff" opacity=".35" stroke="none"/>`; }).join("");
   return `<svg viewBox="0 0 200 200" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M76 158v28h-14M124 158v28h14" fill="none"/>${horn}<path d="M40 112Q18 112 14 84M160 112Q182 112 186 84" fill="none"/><polygon points="${pts}" fill="${coat}"/>${spots}${xs.map((x, k) => { const y = eyes === 3 && k === 1 ? 88 : 96; return happy ? `<path d="M${x - size * .7} ${y + 5}Q${x} ${y - size} ${x + size * .7} ${y + 5}" fill="none"/>` : `<circle cx="${x}" cy="${y}" r="${size}" fill="#fff"/><circle cx="${x - size * .3}" cy="${y + 2}" r="${size * .42}" fill="${INK}" stroke="none"/>`; }).join("")}${mouth}</g></svg>`;
+}
+/* A mini-boss wears a silver helmet, a boss a cape and a golden crown. */
+const roleOf = i => G?.boss?.i === i ? "boss" : G?.mini?.includes(i) ? "mini" : "";
+const callOf = i => (roleOf(i) ? t[roleOf(i)] : "") + nameOf(i);
+function creature(i, mood = "", role = roleOf(i)) {
+  const svg = monster(i, mood);
+  if (!role) return svg;
+  const brow = mood === "happy" ? "" : `<path d="M62 66L92 80M138 66L108 80" stroke-width="9"/>`;
+  const back = role === "boss" ? `<path d="M52 76Q4 130 16 190L50 176 74 194 100 178 126 194 150 176 184 190Q196 130 148 76Z" fill="#c2255c"/>` : "";
+  const hat = role === "boss" ? `<path d="M58 54L48 4L76 26L100 -8L124 26L152 4L142 54Z" fill="#ffd23f"/><circle cx="100" cy="36" r="7" fill="#ff5a5f" stroke-width="4"/><circle cx="74" cy="40" r="4" fill="#5ce1e6" stroke-width="3"/><circle cx="126" cy="40" r="4" fill="#5ce1e6" stroke-width="3"/>`
+    : `<path d="M56 62Q56 20 100 20Q144 20 144 62Z" fill="#c9d3e6"/><path d="M92 22L100 -2L108 22Z" fill="#fff"/><path d="M58 50h84" stroke-width="4"/>`;
+  return svg.replace('viewBox="0 0 200 200"', 'viewBox="0 -12 200 212"').replace(/(<g [^>]*>)/, `$1${back}`).replace(/<\/g><\/svg>$/, `${hat}${brow}</g></svg>`);
 }
 const HERO = `<svg viewBox="0 0 150 230" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M44 96Q6 130 14 190Q34 176 52 178" fill="#ff5a5f"/><path d="M60 196v26H46M90 196v26h14" fill="none"/><path d="M48 62h54v138H48z" fill="#ffd23f"/><path d="M66 62v138M84 62v138" stroke="#e0a800" stroke-width="3"/><path d="M48 62L75 10L102 62Q93 54 84 62Q75 54 66 62Q57 54 48 62Z" fill="#ffe9c2"/><path d="M67 26L75 10L83 26Z" fill="${INK}"/><path d="M48 176h54v12H48z" fill="#c9d3e6"/><path d="M48 188h54v8q0 8-8 8H56q-8 0-8-8z" fill="#ff9fb5"/><path d="M102 116Q128 112 134 84" fill="none"/><circle cx="135" cy="80" r="8" fill="#ffd23f"/><circle cx="64" cy="98" r="10" fill="#fff"/><circle cx="89" cy="98" r="10" fill="#fff"/><circle cx="67" cy="99" r="4" fill="${INK}" stroke="none"/><circle cx="92" cy="99" r="4" fill="${INK}" stroke="none"/><path d="M66 122Q78 136 90 120" fill="none"/></g></svg>`;
 const ERASER = `<svg viewBox="0 0 60 40" aria-hidden="true"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M16 5h38L42 35H4z" fill="#ff9fb5"/><path d="M34 5h20L42 35H22z" fill="#5aa9ff"/></g></svg>`, FLAME = `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3Q36 18 35 31Q34 45 20 45Q6 45 5 31Q5 22 13 16Q14 24 19 24Q24 16 20 3Z" fill="#ff7a1a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`;
@@ -67,31 +82,34 @@ function title() {
   draw(t => `<div class="scene title" style="--sky:${SKY[1]}">${land(1)}<div class="hud"><button id="back">${t.leave}</button></div>
     <div class="words"><h1 tabindex="-1">${t.name.replace(/(มอนสเตอร์|Mistake)/, "$1<wbr>").replace(/^(.*)<wbr>(.*)$/, `<span class="nb">$1</span> <span class="nb">$2</span>`)}</h1><p>${nb(t.rule)}</p></div>
     <div class="crowd">${pick.slice(0, 2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .5}s">${monster(i)}</div>`).join("")}<div class="heroic">${HERO}</div>${pick.slice(2).map((i, k) => `<div class="bob" style="animation-delay:-${k * .7 + .3}s">${monster(i)}</div>`).join("")}</div></div>
-    <div class="start"><div class="row">${n > 5 && !ctx.drawSet ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div><p>${nb(t.note)}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
+    <div class="start"><div class="row">${n > 5 && !ctx.drawSet ? `<button class="go" style="background:#fff" id="five">${t.short}</button>` : ""}<button id="all">${t.all(n)}</button></div><p>${nb(t.note)}${ctx.drawBoss && quiz.items.some(i => i.challenge) ? "<br>" + t.bossNote : ""}</p><p><strong lang="${esc(quiz.lang)}">${esc(quiz.title)}</strong></p></div>`);
   on("#back", ctx.exit);
   on("#five", () => begin(5)); on("#all", () => begin(n));
 }
 function begin(n) {
-  const list = ctx.drawSet ? ctx.drawSet() : mix(quiz.items.map((_, i) => i)).slice(0, n).sort((a, b) => a - b);
+  const list = ctx.drawSet ? ctx.drawSet() : mix(quiz.items.map((_, i) => i).filter(i => !quiz.items[i].challenge)).slice(0, n).sort((a, b) => a - b);
   // ans has the same shape as in the other modes, so that recording is shared. A try of -1 means "I don't know".
-  G = ctx.create({ order: list, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
+  const mini = list.filter(i => quiz.items[i].difficulty === "hard").slice(-Math.floor(list.length / 5) || list.length);
+  G = ctx.create({ order: list, mini, queue: [...list], ans: Object.fromEntries(list.map(i => [i, { tries: [], shown: false, miss: 0, got: 0 }])), streak: 0, erasers: 1, opts: null, rub: [], after: null });
   meet();
 }
-const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${monster(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>`;
+const trail = () => `<div class="trail">${G.order.map(i => { const r = G.ans[i], now = i === (G.after ? G.after.i : G.queue[0]); return `<div class="${r.got ? "g" + r.got : r.miss ? "" : "hid"}${now ? " now" : ""}" role="img" aria-label="${r.got || r.miss || now ? nameOf(i) : "?"}: ${r.got ? t.caught : t.wait}">${creature(i, r.got ? "happy" : "")}</div>`; }).join("")}</div>`;
 const hud = () => `<h1 class="sr">${esc(quiz.title)}</h1><div class="hud"><button id="quit">${t.quit}</button><div style="display:flex;gap:8px"><span class="pill" aria-label="${t.streak}: ${G.streak}">${FLAME}${G.streak}</span><span class="pill" aria-label="${t.eraser(G.erasers)}">${ERASER}${G.erasers}</span><button id="snd" aria-label="${t.sound}: ${sound ? t.on : t.off}"><svg viewBox="0 0 48 40" height="22" aria-hidden="true"><path d="M4 14h10l12-10v32L14 26H4z" fill="${INK}"/>${sound ? `<path d="M33 12q6 8 0 16M39 7q10 13 0 26" stroke="${INK}" stroke-width="4" fill="none"/>` : `<path d="M34 14l12 12M46 14L34 26" stroke="${INK}" stroke-width="4"/>`}</svg></button></div></div>`;
 function wire(redraw) { on("#quit", ctx.exit); on("#snd", () => { sound = !sound; ctx.setSound(sound); beep([660]); redraw(); }); const n = app.querySelector(".now"), r = app.querySelector(".trail"); if (n) r.scrollLeft = n.offsetLeft - r.offsetLeft - r.clientWidth / 2 + 22; }
-function scene(i, extra = "", cls = "bob") { return `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero">${HERO}</div>${extra}<div class="mon"><div class="${cls}">${monster(i)}</div></div></div></div>`; }
+function scene(i, extra = "", cls = "bob") { const role = roleOf(i); return `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero">${HERO}</div>${extra}<div class="mon ${role}"><div class="${cls}">${creature(i)}</div></div></div></div>`; }
 
 function meet(entering = true) {
   const i = G.queue[0], it = quiz.items[i], r = G.ans[i], labels = quiz.labels;
   G.after = null;
   if (!G.opts) { const o = it.options.map((_, k) => k); G.opts = quiz.shuffle_options && !it.keep_order ? mix(o) : o; G.rub = []; }
-  draw(t => `${scene(i, `<div class="tag">${nameOf(i)}${r.miss ? " · " + t.back : ""}</div>`, entering ? "enter" : "bob")}${trail()}
+  draw(t => `${scene(i, `<div class="tag">${callOf(i)}${r.miss ? " · " + t.back : ""}</div>`, entering ? "enter" : "bob")}${trail()}
     <div class="wrap"><h2 tabindex="-1" class="stem" style="font:inherit;font-size:20px" lang="${esc(quiz.lang)}">${render(it.stem)}</h2>
     <div class="opts">${G.opts.map((k, n) => `<button class="opt${G.rub.includes(k) ? " rub" : ""}" data-k="${k}" ${G.rub.includes(k) ? "disabled" : ""}><b>${esc(labels[n])}</b><span lang="${esc(quiz.lang)}">${render(it.options[k].text, true)}</span></button>`).join("")}</div>
-    <div class="row">${r.miss && G.erasers && !G.rub.length ? `<button class="go" id="rub">${t.eraser(G.erasers)}</button>` : ""}<button class="plain" id="help">${t.help}</button></div></div>`);
+    ${it.hint && r.hint ? `<div class="box hint"><h2 tabindex="-1" id="hinted">${roleOf(i) === "boss" ? t.weak : t.hint}</h2><div lang="${esc(quiz.lang)}">${render(it.hint)}</div></div>` : ""}
+    <div class="row">${it.hint && !r.hint ? `<button id="hint">${roleOf(i) === "boss" ? t.showWeak : t.showHint}</button>` : ""}${r.miss && G.erasers && !G.rub.length ? `<button class="go" id="rub">${t.eraser(G.erasers)}</button>` : ""}<button class="plain" id="help">${t.help}</button></div></div>`);
   wire(() => meet(false));
   on(".opt", b => answer(i, +b.dataset.k));
+  on("#hint", () => { r.hint = r.tries.length + 1; ctx.save(); beep([440, 587]); meet(false); const h = app.querySelector("#hinted"); h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); });
   on("#help", () => answer(i, null));
   // The eraser works only on a returning monster, so a first answer always shows what the student knows.
   on("#rub", () => { G.erasers--; G.rub = [mix(G.opts.filter(k => k !== keyOf(i)))[0]]; ctx.save(); beep([300, 240]); meet(false); });
@@ -103,7 +121,7 @@ function answer(i, k) {
   if (k === null) r.shown = true;
   G.queue.shift();
   let won = false;
-  if (right) { r.got = first ? 1 : 2; if (first && ++G.streak % 3 === 0) { G.erasers++; won = true; } }
+  if (right) { r.got = first ? 1 : 2; if (first && roleOf(i) !== "boss" && ++G.streak % 3 === 0) { G.erasers++; won = true; } }
   else { r.miss++; G.streak = 0; G.queue.splice(Math.min(2, G.queue.length), 0, i); }
   G.after = { i, k, won };
   G.opts = null;
@@ -123,25 +141,41 @@ function answer(i, k) {
   setTimeout(() => { if (mine === turn) { busy = false; result(); } }, right ? 1350 : 1050);
 }
 function result(entering = true) {
-  const { i, k, won } = G.after, it = quiz.items[i], r = G.ans[i], right = k === keyOf(i), last = !G.queue.length;
+  const { i, k, won } = G.after, it = quiz.items[i], r = G.ans[i], right = k === keyOf(i), last = !G.queue.length, boss = roleOf(i) === "boss";
   // After a first miss only the trick is told: the solution would turn the rematch into a memory test.
   const showSol = k === null || (!right && r.miss > 1), sol = `<div class="box sol" lang="${esc(quiz.lang)}"><h3>${t.sol}</h3>${render(it.solution)}</div>`;
-  draw(t => `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero bob">${HERO}</div>${right ? `<div class="mon enter"><div class="stick g${r.got}">${monster(i, "happy")}<b>${nameOf(i)}</b></div></div>` : ""}</div></div>${trail()}
-    <div class="wrap"><div class="box ${right ? "good" : "bad"}"><h2 tabindex="-1">${right ? r.got === 1 ? nb(t.gold) : nb(t.silver) : k === null ? t.helped(nameOf(i)) : t.ran(nameOf(i))}</h2>
-      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${t.again}</strong></p>`}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>
+  draw(t => `<div class="scene" style="--sky:${SKY[zone(i)]}">${land(zone(i))}${hud()}<div class="stage"><div class="hero bob">${HERO}</div>${right ? `<div class="mon enter"><div class="stick g${r.got}">${creature(i, "happy")}<b>${callOf(i)}</b></div></div>` : boss ? `<div class="mon boss"><div class="bob">${creature(i)}</div></div>` : ""}</div></div>${trail()}
+    <div class="wrap"><div class="box ${right ? "good" : "bad"}"><h2 tabindex="-1">${right ? boss ? r.got === 1 ? t.bossGold : t.bossSilver : r.got === 1 ? nb(t.gold) : nb(t.silver) : boss ? t.bossRan(callOf(i)) : k === null ? t.helped(nameOf(i)) : t.ran(nameOf(i))}</h2>
+      ${k === null ? "" : `<div lang="${esc(quiz.lang)}">${right ? "" : `<h3>${t.trick}</h3>`}${render(it.options[k].feedback)}</div>`}${right ? "" : `<p style="margin-top:10px"><strong>${boss ? t.rematch : t.again}</strong></p>`}${won ? `<p style="margin-top:10px" class="hand">${t.won}</p>` : ""}</div>
       ${showSol ? sol : right ? `<details><summary>${t.seeSol}</summary>${sol}</details>` : ""}
-      <div class="row"><button class="go" id="next">${last ? t.end : t.next}</button></div></div>`);
+      <div class="row"><button class="go" id="next">${boss && !right ? t.refight : last && G.boss ? t.end : t.next}</button>${boss && !right ? `<button id="give">${t.flee}</button>` : ""}</div></div>`);
   wire(() => result(false));
-  on("#next", () => last ? album() : meet());
+  on("#next", () => last ? end() : meet());
+  on("#give", () => { G.queue = []; album(); });
   if (entering) top();
 }
+/** After the hunt a boss may be waiting. It is drawn once, so that a reload cannot change it. */
+function end() {
+  G.boss ||= { i: ctx.drawBoss?.(G.order) ?? -1, met: false };
+  ctx.save();
+  if (G.boss.i < 0 || G.boss.met || G.done) return album();
+  const { i } = G.boss;
+  G.after = null;
+  draw(t => `<div class="scene tall" style="--sky:${SKY[3]}">${land(3)}${hud()}<div class="stage"><div class="hero">${HERO}</div><div class="mon boss"><div class="enter">${creature(i)}</div></div></div></div>
+    <div class="wrap"><h2 tabindex="-1" style="font-size:34px;line-height:1.3">${t.bossIn}</h2><p style="margin-top:8px"><b class="hand">${callOf(i)}</b><br>${t.bossSay}</p>
+    <div class="row"><button class="go" id="fight">${t.fight}</button><button id="later">${t.flee}</button></div></div>`);
+  wire(end);
+  on("#fight", () => { G.boss.met = true; G.order.push(i); G.queue = [i]; G.ans[i] = { tries: [], shown: false, miss: 0, got: 0 }; ctx.save(); meet(); });
+  on("#later", album);
+  beep([196, 185, 175, 147], "sawtooth"); top();
+}
 function album() {
-  const list = G.order, gold = list.filter(i => G.ans[i].got === 1).length, fooled = list.filter(i => G.ans[i].tries.some(k => k >= 0 && k !== keyOf(i)));
+  const all = G.order, list = all.filter(i => roleOf(i) !== "boss"), gold = list.filter(i => G.ans[i].got === 1).length, fooled = all.filter(i => G.ans[i].tries.some(k => k >= 0 && k !== keyOf(i)));
   if (!G.done) ctx.done();
   draw(t => `<div class="scene" style="--sky:${SKY[3]}">${land(3)}<div class="stage"><div class="hero bob" style="left:50%;margin-left:-62px">${HERO}</div></div></div>
-    <div class="wrap"><h1 tabindex="-1" style="font-size:36px;line-height:1.25">${nb(t.album)}</h1><div class="row" style="margin-top:12px;align-items:baseline"><span class="big">${gold}/${list.length}</span><span class="hand">${t.first}</span></div>
-    <div class="book">${list.map(i => { const r = G.ans[i]; return r.got ? `<div class="stick g${r.got}">${monster(i, "happy")}<b>${nameOf(i)}</b><small>${r.got === 1 ? t.g : t.s}${r.miss ? ", " + t.tries(r.miss) : ""}</small></div>` : `<div class="stick" style="background:none;color:var(--soft);border:4px dashed var(--line);box-shadow:none"><div style="filter:brightness(0);opacity:.35">${monster(i)}</div><b>?</b><small>${t.wait}</small></div>`; }).join("")}</div>
-    <h2 style="margin-bottom:12px">${t.tricks}</h2>${fooled.length ? fooled.map(i => `<div class="trick">${monster(i)}<div lang="${esc(quiz.lang)}"><b class="hand">${nameOf(i)}</b>${[...new Set(G.ans[i].tries.filter(k => k >= 0 && k !== keyOf(i)))].map(k => `<div>${render(quiz.items[i].options[k].feedback)}</div>`).join("")}<details><summary>${t.seeSol}</summary><div class="stem">${render(quiz.items[i].stem)}</div>${render(quiz.items[i].solution)}</details></div></div>`).join("") : `<p>${t.none}</p>`}
+    <div class="wrap"><h1 tabindex="-1" style="font-size:36px;line-height:1.25">${nb(t.album)}</h1><div class="row" style="margin-top:12px;align-items:baseline"><span class="big">${gold}/${list.length}</span><span class="hand">${t.first}</span></div>${all.length > list.length ? `<p class="hand" id="bossline" style="font-size:20px;margin-top:6px">${t.boss}: ${[t.bossWait, t.bossGold, t.bossSilver][G.ans[G.boss.i].got]}</p>` : ""}
+    <div class="book">${all.map(i => { const r = G.ans[i]; return r.got ? `<div class="stick g${r.got}">${creature(i, "happy")}<b>${callOf(i)}</b><small>${r.got === 1 ? t.g : t.s}${r.miss ? ", " + t.tries(r.miss) : ""}</small></div>` : `<div class="stick" style="background:none;color:var(--soft);border:4px dashed var(--line);box-shadow:none"><div style="filter:brightness(0);opacity:.35">${creature(i)}</div><b>?</b><small>${t.wait}</small></div>`; }).join("")}</div>
+    <h2 style="margin-bottom:12px">${t.tricks}</h2>${fooled.length ? fooled.map(i => `<div class="trick">${creature(i)}<div lang="${esc(quiz.lang)}"><b class="hand">${callOf(i)}</b>${[...new Set(G.ans[i].tries.filter(k => k >= 0 && k !== keyOf(i)))].map(k => `<div>${render(quiz.items[i].options[k].feedback)}</div>`).join("")}<details><summary>${t.seeSol}</summary><div class="stem">${render(quiz.items[i].stem)}</div>${render(quiz.items[i].solution)}</details></div></div>`).join("") : `<p>${t.none}</p>`}
     <div class="row"><button class="go" id="more">${t.more}</button><button id="home">${t.home}</button></div></div>`);
   on("#more", () => begin(list.length)); on("#home", ctx.exit);
   beep([523, 659, 784, 659, 784, 1047]); top();
@@ -170,7 +204,7 @@ export function open(c, saved) {
   ctx = c; app = c.app; sound = c.sound; busy = false; turn++;
   use(c.quiz, c.lang);
   G = saved || null;
-  if (!G) title(); else if (!G.queue.length && !G.after) album(); else if (G.after) result(); else meet();
+  if (!G) title(); else if (!G.queue.length && !G.after) end(); else if (G.after) result(); else meet();
 }
 
 /** Another page is shown: a running animation must not bring the game back. */

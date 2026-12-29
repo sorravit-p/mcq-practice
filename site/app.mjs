@@ -25,9 +25,10 @@ const T = {
   },
   th: {
     head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", other: "English",
+    challenge: "ข้อท้าทาย", withChallenges: n => `เพิ่มข้อท้าทาย (${n} ข้อ)`, challengeSub: "ข้อที่ต้องคิดต่อจากที่เรียน มีคำใบ้ให้ ไม่ออกในโหมดสอบ และเป็นบอสในโหมดเกม", hint: "คำใบ้", showHint: "ดูคำใบ้",
     pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
     level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
-    found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อและหนึ่งระดับ",
+    found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อ และหนึ่งระดับหรือข้อท้าทาย",
     onlyMissed: n => `เฉพาะข้อที่เคยพลาด (${n} ข้อ)`, missedFound: n => `มีข้อที่เคยพลาด ${n} ข้อในหัวข้อและระดับที่เลือก`, noMissed: "ไม่มีข้อที่เคยพลาดในหัวข้อและระดับที่เลือก",
     progress: (n, of) => `ความก้าวหน้าของคุณ: ทำแล้ว ${n} จาก ${of} ข้อ`, progressSub: "แถบสีเหลืองคือข้อที่ตอบถูกตั้งแต่ครั้งแรกในการทำครั้งล่าสุด ข้อมูลนี้อยู่ในเบราว์เซอร์นี้เท่านั้น", rightOf: (r, of) => `ถูก ${r} จาก ${of}`,
     unfinished: (mode, n, of) => `${mode}: ตอบแล้ว ${n} จาก ${of} ข้อ`,
@@ -39,7 +40,7 @@ const T = {
     game: "โหมดเกม", gameSub: "ล่ามอนสเตอร์ตัวหลอก จับมอนสเตอร์ที่ซ่อนอยู่ในแต่ละข้อ ไม่จับเวลา ตัวที่พลาดจะกลับมาใหม่", startG: "เล่นเกม", goG: "เล่นต่อจากที่ค้างไว้",
     startP: "เริ่มฝึก", startE: "เริ่มสอบ", resume: "ทำต่อจากที่ค้างไว้", instructions: "คำชี้แจง",
     store: "คำตอบของคุณถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น", share: "ส่งคำตอบให้อาจารย์โดยไม่ระบุตัวตน",
-    shareSub: "ข้อมูลนี้ช่วยให้อาจารย์รู้ว่าควรสอนเรื่องใดเพิ่ม ระบบจะส่งคำตอบ เวลาที่เริ่ม เวลาที่ใช้ และรหัสสุ่มของเบราว์เซอร์นี้ ไม่ส่งชื่อ อีเมล หรือรหัสนักศึกษา และไม่มีผลต่อเกรด", question: (i, n) => `ข้อ ${i} จาก ${n}`,
+    shareSub: "ข้อมูลนี้ช่วยให้อาจารย์รู้ว่าควรสอนเรื่องใดเพิ่ม ระบบจะส่งคำตอบ การเปิดคำใบ้ เวลาที่เริ่ม เวลาที่ใช้ และรหัสสุ่มของเบราว์เซอร์นี้ ไม่ส่งชื่อ อีเมล หรือรหัสนักศึกษา และไม่มีผลต่อเกรด", question: (i, n) => `ข้อ ${i} จาก ${n}`,
     check: "ตรวจคำตอบ", dunno: "ไม่ทราบคำตอบ", show: "ดูเฉลย", prev: "ก่อนหน้า", next: "ถัดไป", finish: "ดูผล", submit: "ส่งข้อสอบ",
     right: "ถูกต้อง", wrong: "ยังไม่ถูกต้อง", solution: "เฉลย", tryAgain: "เลือกคำตอบอื่น หรือดูเฉลย",
     yours: "คำตอบของคุณ", correct: "คำตอบที่ถูก", youRight: "คำตอบของคุณ: ถูกต้อง", triedTag: "ลองแล้ว",
@@ -153,39 +154,49 @@ function start(q, key) {
   on("#home", leave);
   on("#resume", () => { S = old; question(); });
   on("#g", () => game()); on("#gg", () => game(oldGame));
-  const set = q.bank ? choose(q, u) : () => q.items.map((_, i) => i);
-  on("#p", () => begin("practice", set()));
-  on("#e", () => begin("exam", set(), { timed: $("#timed")?.checked }));
+  const set = q.bank ? choose(q, u) : () => q.items.map((_, i) => i).filter(i => !q.items[i].challenge);
+  on("#p", () => begin("practice", q.bank ? set() : q.items.map((_, i) => i)));
+  on("#e", () => begin("exam", set(true), { timed: $("#timed")?.checked }));
   focusHead();
 }
 /* The choice of a set from a bank: topics, difficulty, number. It is remembered for the next visit. */
-const chosen = key => { const c = store.get("choice:" + key); return { skip: Array.isArray(c?.skip) ? c.skip : [], n: Number(c?.n) || 10, missed: c?.missed === true }; };
+const chosen = key => { const c = store.get("choice:" + key); return { skip: Array.isArray(c?.skip) ? c.skip : [], n: Number(c?.n) || 10, missed: c?.missed === true, challenge: c?.challenge === true }; };
 const seen = () => store.get("seen:" + quiz.key) || {};
 // Item id -> 1 or 0: was the first answer right, the last time the student met the item in a set?
 const firsts = () => store.get("first:" + quiz.key) || {};
 /** Items that fit the choice. "Only missed" is ignored once nothing is missed any more. */
-const fitting = c => { const f = firsts(), fit = Bank.fits(quiz, c.skip); return c.missed && quiz.items.some(i => f[i.id] === 0) ? fit.filter(i => f[quiz.items[i].id] === 0) : fit; };
-const drawSet = () => { const c = chosen(quiz.key), fit = fitting(c); return Bank.draw(quiz, fit, Bank.nearest(Bank.sizes(Bank.count(quiz, fit)), c.n), seen()); };
+const missedOnes = c => { const f = firsts(); return quiz.items.filter(i => f[i.id] === 0 && (c.challenge || !i.challenge)).length; };
+/** plain: without challenges, for exam and game. */
+function fitting(c, plain = false) {
+  const f = firsts(), fit = [...Bank.fits(quiz, c.skip), ...(c.challenge && !plain ? Bank.challenges(quiz, c.skip) : [])];
+  return c.missed && missedOnes(c) ? fit.filter(i => f[quiz.items[i].id] === 0) : fit;
+}
+const offered = c => Bank.nearest(Bank.sizes(Bank.count(quiz, fitting(c))), c.n);
+const drawSet = (plain = false) => { const c = chosen(quiz.key); return Bank.draw(quiz, fitting(c, plain), offered(c), seen()); };
+/** The boss of a game: a challenge from the chosen topics that has no twin in the set. */
+const drawBoss = set => Bank.draw(quiz, Bank.apart(quiz, Bank.challenges(quiz, chosen(quiz.key).skip), set), 1, seen())[0];
 function chooser(q, u) {
-  const { skip, missed } = chosen(q.key), f = firsts(), wrong = q.items.filter(i => f[i.id] === 0).length;
+  const { skip, missed, challenge } = chosen(q.key), f = firsts(), extra = q.items.filter(i => i.challenge), plain = q.items.filter(i => !i.challenge);
   const chip = (group, x, text) => `<label class="chip"><input type="checkbox" name="${group}" value="${esc(x)}"${skip.includes(x) ? "" : " checked"}><span>${esc(text)}</span></label>`;
-  const met = q.items.filter(i => i.id in f).length;
-  const progress = met ? `<details class="mine"><summary>${u.progress(met, q.items.length)}</summary>${q.topics.map(x => {
-    const all = q.items.filter(i => i.topic === x), r = all.filter(i => f[i.id] === 1).length;
+  const met = plain.filter(i => i.id in f).length, beaten = extra.filter(i => f[i.id] === 1).length;
+  const progress = q.items.some(i => i.id in f) ? `<details class="mine"><summary>${u.progress(met, plain.length)}</summary>${q.topics.map(x => {
+    const all = plain.filter(i => i.topic === x), r = all.filter(i => f[i.id] === 1).length;
     return all.length ? `<div class="topic"><span lang="${esc(q.lang)}">${esc(x)}</span><b>${u.rightOf(r, all.length)}</b><div><i style="width:${100 * r / all.length}%"></i></div></div>` : "";
-  }).join("")}<p class="soft">${u.progressSub}</p></details>` : "";
+  }).join("")}${extra.length ? `<p class="line"><span>${u.challenge}</span><b>${u.rightOf(beaten, extra.length)}</b></p>` : ""}<p class="soft">${u.progressSub}</p></details>` : "";
   return `${progress}<h2>${u.pick}</h2><div class="pick">
-    ${wrong ? `<div class="chips"><label class="chip"><input type="checkbox" id="missed"${missed ? " checked" : ""}><span>${u.onlyMissed(wrong)}</span></label></div>` : ""}
+    <div class="chips" id="missedbox"><label class="chip"><input type="checkbox" id="missed"${missed ? " checked" : ""}><span></span></label></div>
     <fieldset><legend>${u.pickTopics}</legend><div class="chips" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></fieldset>
-    <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div></fieldset>
+    <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div>${extra.length ? `<div class="chips" style="margin-top:10px"><label class="chip"><input type="checkbox" id="challenge"${challenge ? " checked" : ""}><span>${u.withChallenges(extra.length)}</span></label></div><p class="soft" style="margin-top:8px">${u.challengeSub}</p>` : ""}</fieldset>
     <fieldset><legend>${u.pickCount}</legend><div class="chips" id="sizes"></div></fieldset>
     <p id="found" role="status"></p></div><h2>${u.way}</h2>`;
 }
 /** Connects the chooser. Returns a function that gives the drawn set. */
 function choose(q, u) {
-  let set = [], built = "";
+  let set = [], paper = [], built = "";
   const refresh = () => {
-    const c = chosen(q.key), fit = fitting(c), max = Bank.count(q, fit), offer = Bank.sizes(max), n = Bank.nearest(offer, c.n), old = seen(), only = $("#missed")?.checked;
+    const c = chosen(q.key), fit = fitting(c), max = Bank.count(q, fit), offer = Bank.sizes(max), n = offered(c), old = seen(), wrong = missedOnes(c), only = c.missed && wrong > 0;
+    $("#missedbox").hidden = !wrong;
+    $("#missedbox span").textContent = u.onlyMissed(wrong);
     // A difficulty without items in the chosen topics cannot be chosen.
     const topical = Bank.fits(q, c.skip.filter(x => !Bank.LEVELS.includes(x)));
     app.querySelectorAll("[name=level]").forEach(e => { e.disabled = topical.length > 0 && !topical.some(i => q.items[i].difficulty === e.value); });
@@ -193,19 +204,21 @@ function choose(q, u) {
     const html = offer.map(x => `<label class="chip"><input type="radio" name="size" value="${x}"><span>${x}</span></label>`).join("");
     if (html !== built) { $("#sizes").innerHTML = built = html; app.querySelectorAll("[name=size]").forEach(e => { e.onchange = () => keep({ n: +e.value }); }); }
     app.querySelectorAll("[name=size]").forEach(e => { e.checked = +e.value === n; });
-    set = drawSet();
-    $("#found").textContent = only && max ? u.missedFound(max) : max ? u.found(max, Bank.count(q, fit.filter(i => !old[q.items[i].id]))) : only && Bank.fits(q, c.skip).length ? u.noMissed : u.noFit;
+    set = drawSet(); paper = c.challenge ? drawSet(true) : set;
+    $("#found").textContent = only && max ? u.missedFound(max) : max ? u.found(max, Bank.count(q, fit.filter(i => !old[q.items[i].id]))) : only && fitting({ ...c, missed: false }).length ? u.noMissed : u.noFit;
     $("#found").classList.toggle("err", !max);
-    $("#limit").textContent = u.timed(Bank.minutes(q, set));
-    ["#p", "#e", "#g"].forEach(b => { $(b).disabled = !max; });
+    $("#limit").textContent = u.timed(Bank.minutes(q, paper));
+    $("#p").disabled = !set.length;
+    ["#e", "#g"].forEach(b => { $(b).disabled = !paper.length; });
   };
   const keep = change => { store.set("choice:" + q.key, { ...chosen(q.key), ...change }); refresh(); };
   app.querySelectorAll("[name=topic],[name=level]").forEach(e => {
     e.onchange = () => { const skip = chosen(q.key).skip.filter(x => x !== e.value); keep({ skip: e.checked ? skip : [...skip, e.value] }); };
   });
-  if ($("#missed")) $("#missed").onchange = e => keep({ missed: e.target.checked });
+  $("#missed").onchange = e => keep({ missed: e.target.checked });
+  if ($("#challenge")) $("#challenge").onchange = e => keep({ challenge: e.target.checked });
   refresh();
-  return () => set;
+  return plain => plain ? paper : set;
 }
 function leave() { if (quiz?.key.startsWith("file:")) preview(); else if (location.hash) location.hash = ""; else home(); }
 function begin(mode, all, { timed = false, redo = false } = {}) {
@@ -247,13 +260,13 @@ function pause() { if (S && since !== null) { save(); since = null; report(); } 
 function game(old) {
   if (old) { S = old; since = Date.now(); }
   Game.open({
-    app, quiz, drawSet: quiz.bank ? drawSet : null, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
+    app, quiz, drawSet: quiz.bank ? () => drawSet(true) : null, drawBoss: quiz.bank ? drawBoss : null, lang: ui(), sound: store.get("sound") === true, setSound: v => store.set("sound", v),
     show: html => show(html, quiz.title, true),
     create: state => { S = { id: code(), spent: 0, revision: quiz.revision, mode: "game", redo: false, started: Date.now(), deadline: null, done: false, ...state }; since = Date.now(); save(); return S; },
     save,
     done: () => {
       S.done = true; save(); since = null; report();
-      if (quiz.bank || S.order.length === quiz.items.length) store.set("last:" + quiz.key, { right: S.order.filter(firstRight).length, of: S.order.length });
+      if (quiz.bank || S.order.length === quiz.items.length) store.set("last:" + quiz.key, score());
     },
     exit: () => { pause(); start(quiz, quiz.key); }
   }, old);
@@ -263,6 +276,11 @@ function game(old) {
 const keyOf = i => quiz.items[i].options.findIndex(o => o.correct);
 const solved = i => S.ans[i].tries.includes(keyOf(i));
 const firstRight = i => S.ans[i].tries[0] === keyOf(i);
+/** Challenges are counted apart, unless the set has nothing else. */
+const isExtra = i => !!quiz.items[i].challenge;
+const counted = () => { const plain = S.order.filter(i => !isExtra(i)); return plain.length ? plain : S.order; };
+const score = () => ({ right: counted().filter(firstRight).length, of: counted().length });
+const badge = i => isExtra(i) ? ` <b class="badge">${t.challenge}</b>` : "";
 const closed = i => solved(i) || S.ans[i].shown;
 const label = (i, k) => quiz.labels[S.ans[i].opts.indexOf(k)];
 
@@ -297,8 +315,9 @@ function question(keepScroll = false) {
   }).join("");
   show(`${bar(S.deadline ? `<span class="clock" role="timer" aria-label="${t.time}"></span>` : `<button class="link" id="end">${exam ? t.submit : t.finish}</button>`)}
     <div class="nav">${nav}</div><div class="wrap end">
-    <h1 class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}</h1>
+    <h1 class="soft" id="where" tabindex="-1">${t.question(S.pos + 1, S.order.length)}${it.topic ? " · " + esc(it.topic) : ""}${badge(i)}</h1>
     <form><fieldset><legend class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</legend>${opts}</fieldset></form>
+    ${!exam && !end && it.hint ? a.hint ? `<div class="note hint"><h2 tabindex="-1" id="hinted">${t.hint}</h2><div lang="${esc(quiz.lang)}">${render(it.hint)}</div></div>` : `<div class="row"><button id="hint">${t.showHint}</button></div>` : ""}
     <div id="note" aria-live="polite"></div>
     ${exam || end ? "" : `<div class="row"><button class="main" id="check" disabled>${t.check}</button><button class="link" id="show">${a.tries.length ? t.show : t.dunno}</button></div>`}
     <div class="row">${S.pos ? `<button id="prev">${t.prev}</button>` : ""}${last ? `<button class="${exam || end ? "main" : ""}" id="fin">${exam ? t.submit : t.finish}</button>` : `<button class="${exam || end ? "main" : ""}" id="next">${t.next}</button>`}</div></div>`, quiz.title);
@@ -312,6 +331,7 @@ function question(keepScroll = false) {
     if (exam) { a.tries = [picked]; save(); $(`.nav [data-n="${S.pos}"]`).classList.add("set"); } else $("#check").disabled = false;
   };
   on("#check", () => { a.tries.push(picked); save(); question(true); });
+  on("#hint", () => { const keep = picked; a.hint = a.tries.length + 1; save(); question(true); if (keep !== null) { const r = $(`[name=o][value="${keep}"]`); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } $("#hinted").focus({ preventScroll: true }); $("#hinted").scrollIntoView({ block: "nearest" }); });
   on("#show", () => { a.shown = true; save(); question(true); });
   on("#leave", () => { pause(); start(quiz, quiz.key); });
   on("#prev", () => go(S.pos - 1)); on("#next", () => go(S.pos + 1)); on(".nav button", b => go(+b.dataset.n));
@@ -340,23 +360,24 @@ function ask() {
 /* Results */
 function finish(late = false) {
   S.done = true; S.finished = Date.now(); save(); since = null; report();
-  const right = S.order.filter(firstRight).length, of = S.order.length, exam = S.mode === "exam";
+  const { right, of } = score(), exam = S.mode === "exam", extra = S.order.filter(isExtra), apart = extra.length > 0 && extra.length < S.order.length;
   if (!S.redo) store.set("last:" + quiz.key, { right, of });
   const later = exam ? 0 : S.order.filter(i => !firstRight(i) && solved(i)).length, missed = S.order.filter(i => !firstRight(i));
   const bars = (title, name, list) => list.length ? `<h2>${title}</h2>${list.map(([x, say]) => {
-    const g = S.order.filter(i => quiz.items[i][name] === x), r = g.filter(firstRight).length;
+    const g = counted().filter(i => quiz.items[i][name] === x), r = g.filter(firstRight).length;
     return `<div class="topic"><span>${esc(say)}</span><b>${r}/${g.length}</b><div><i style="width:${100 * r / g.length}%"></i></div></div>`;
   }).join("")}` : "";
-  const has = name => [...new Set(S.order.map(i => quiz.items[i][name]).filter(Boolean))];
+  const has = name => [...new Set(S.order.filter(i => !isExtra(i)).map(i => quiz.items[i][name]).filter(Boolean))];
   const topics = quiz.bank ? quiz.topics.filter(x => has("topic").includes(x)) : has("topic");
   show(`${Game.poster(3, "strip", missed.length ? [6, 11] : [6, 11, 4, 9], `<div class="hud"><button id="leave">${t.home}</button></div>`)}<div class="wrap end"><h1 tabindex="-1" style="margin-top:26px">${S.redo ? t.redoResult : t.result}</h1>${late ? `<p class="err">${t.timeUp}</p>` : ""}
     <div class="score"><strong>${right}/${of}</strong><span>${exam ? t.correctN : t.firstTry} (${Math.round(100 * right / of)}%)</span></div>
+    ${apart ? `<p class="line" id="extra"><span>${t.challenge}</span><b>${extra.filter(firstRight).length}/${extra.length}</b></p>` : ""}
     <p>${missed.length ? "" : t.all}${later ? t.later(later) : ""}</p>
     <div class="row">${missed.length ? `<button class="main" id="redo">${t.redo(missed.length)}</button>` : ""}<button id="again">${quiz.bank ? t.newSet : t.again}</button></div>
     ${bars(t.topics, "topic", topics.map(x => [x, x]))}${quiz.bank ? bars(t.levels, "difficulty", Bank.LEVELS.filter(x => has("difficulty").includes(x)).map(x => [x, t.level[x]])) : ""}
     <h2>${t.review}</h2>${S.order.map((i, n) => {
       const it = quiz.items[i], a = S.ans[i], first = a.tries[0], key = keyOf(i), ok = first === key;
-      return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, of)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
+      return `<details${ok ? "" : " open"}><summary>${t.question(n + 1, S.order.length)}${badge(i)}: <span class="${ok ? "good" : "bad"}">${ok ? t.right : first === undefined ? t.blank : t.wrong}</span></summary>
         <div class="stem" lang="${esc(quiz.lang)}">${render(it.stem)}</div>${options(i, k => k === key ? ["good", ok ? t.youRight : t.correct, true, false] : k === first ? ["bad", t.yours, true, false] : ["", "", true, false]).replaceAll('name="o"', `name="r${n}"`)}
         ${!ok && first !== undefined ? `<div class="note bad" lang="${esc(quiz.lang)}">${render(it.options[first].feedback)}</div>` : ""}<div class="note sol"><h2>${t.solution}</h2><div lang="${esc(quiz.lang)}">${render(it.solution)}</div></div></details>`;
     }).join("")}</div>`, quiz.title);

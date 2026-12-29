@@ -9,7 +9,7 @@ DATA_IMAGE = re.compile(r"data:image/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z
 PLACE = re.compile(r"\b(?:option|choice|answer)s?\s+\(?[A-H]\b|(?:ตัวเลือก|ข้อ)(?:ที่)?\s*(?:[ก-จ](?![ก-๙])|\d)", re.I)
 DIFFICULTY = ("easy", "moderate", "hard")
 QUIZ_KEYS = {"format", "revision", "bank", "topics", "title", "course", "lang", "labels", "minutes", "intro", "shuffle_items", "shuffle_options", "items"}
-ITEM_KEYS = {"id", "rev", "topic", "difficulty", "minutes", "group", "stem", "options", "solution", "keep_order"}
+ITEM_KEYS = {"id", "rev", "topic", "difficulty", "minutes", "group", "stem", "options", "solution", "keep_order", "challenge", "hint"}
 OPTION_KEYS = {"text", "correct", "feedback"}
 
 
@@ -73,6 +73,12 @@ def problems(q):
             bad.append(f"{w}: minutes must be a number from 0 to 60")
         if it.get("group") is not None and (not text(it["group"]) or not ITEM_ID.fullmatch(it["group"])):
             bad.append(f"{w}: group must be made of letters, digits, '.', '_' and '-'")
+        if it.get("challenge") is not None and it["challenge"] is not True:
+            bad.append(f"{w}: challenge must be true, or left out")
+        if it.get("hint") is not None and not text(it["hint"]):
+            bad.append(f"{w}: hint must be a text")
+        if it.get("challenge") and not text(it.get("hint")):
+            bad.append(f"{w}: a challenge needs a hint")
         if bank:
             bad += [f"{w}: an item of a bank needs {f}" for f in ("difficulty", "minutes") if it.get(f) is None]
         opts = it.get("options")
@@ -89,7 +95,7 @@ def problems(q):
                 bad.append(f"{w}, option {k}: text is missing")
             if not text(o.get("feedback")) and o.get("correct") is not True:
                 bad.append(f"{w}, option {k}: a wrong option needs feedback")
-        texts = [it.get("stem"), it.get("solution")] + [o.get(f) for o in opts for f in ("text", "feedback")]
+        texts = [it.get("stem"), it.get("solution"), it.get("hint")] + [o.get(f) for o in opts for f in ("text", "feedback")]
         for t in filter(text, texts):
             if len(re.findall(r"(?<!\\)\$", t)) % 2:
                 bad.append(f"{w}: a $ has no partner (write \\$ for a dollar sign): {t[:60]}")
@@ -102,9 +108,11 @@ def problems(q):
 
 
 def coverage(q):
-    """Items per topic and difficulty, as lines of text. Twins (same group) count once, because they are never drawn together."""
+    """Items per topic and difficulty, as lines of text. Twins (same group) count once, because they are never drawn together. Challenges are not counted."""
     cell = {}
     for n, it in enumerate(q["items"]):
+        if it.get("challenge"):
+            continue
         cell.setdefault((it.get("topic"), it.get("difficulty")), set()).add(it.get("group") or f"#{n}")
     out, thin = [], []
     for t in q.get("topics") or []:

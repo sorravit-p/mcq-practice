@@ -12,7 +12,7 @@ p{margin:0 0 12px}p:last-child{margin-bottom:0}
 .strip .crowd>div{flex-basis:120px}.strip .crowd>.heroic{flex-basis:88px}
 .list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 .quiz{display:grid;grid-template-columns:92px minmax(0,1fr);background:var(--card);border:3px solid var(--edge);border-radius:20px;box-shadow:0 5px 0 var(--edge);color:inherit;text-decoration:none;overflow:hidden;transition:transform .1s,box-shadow .1s}
-.quiz:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--edge)}.quiz:active{transform:translateY(5px);box-shadow:none}
+.quiz:hover{box-shadow:0 8px 0 var(--edge)}.quiz:active{transform:translateY(5px);box-shadow:none}
 .quiz .face{background:var(--c);display:grid;place-items:center;padding:8px;border-right:3px solid var(--edge)}.quiz .face svg{width:100%}
 .quiz .say{padding:14px 16px;display:flex;flex-direction:column;gap:2px;justify-content:center;min-height:112px}
 .quiz b{font:700 20px/1.4 Mali,Sarabun,sans-serif}.quiz small{font-size:16px;color:var(--soft)}
@@ -46,6 +46,8 @@ p{margin:0 0 12px}p:last-child{margin-bottom:0}
 .nav [aria-current]{border:4px solid var(--sun)}
 @media(max-width:600px){.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
 h1.soft{font:400 16px/1.5 Sarabun,sans-serif;margin:0 0 12px}.mine{margin:26px 0 0}
+.badge{display:inline-block;background:#7a5cf0;color:#fff;border-radius:10px;padding:1px 10px;font:700 15px/1.6 Mali,Sarabun,sans-serif}.note.hint{background:light-dark(#ece6ff,#3a2f6b)}
+.line{display:flex;justify-content:space-between;gap:14px;border-top:2px solid var(--line);padding-top:12px;margin-top:14px}.line b{font-family:Mali,Sarabun}#extra{border:0;justify-content:flex-start;margin:0;padding:0;font-size:20px}
 .stem{font-size:20px;margin:6px 0 20px;padding:0}
 table{border-collapse:collapse;margin:0 0 12px}td,th{border:1px solid var(--line);padding:6px 12px}
 fieldset{border:0;margin:0;padding:0}
@@ -53,7 +55,7 @@ fieldset{border:0;margin:0;padding:0}
 .opt>input{position:absolute;opacity:0;width:1px;height:1px}
 .opt>i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 17px Mali,Sarabun;background:var(--edge);color:light-dark(#fff,#191630)}
 .opt>div{overflow-x:auto;overflow-y:hidden;padding:3px 0}
-.opt:not(.lock):hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--edge)}
+.opt:not(.lock):hover{box-shadow:0 6px 0 var(--edge)}
 .opt:has(input:checked){background:var(--sun);color:var(--deep);transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}.opt:has(input:checked)>i{background:var(--deep);color:#fff}
 .opt:has(:focus-visible){outline:4px solid #21a9ff;outline-offset:3px}
 .opt.lock{cursor:default;box-shadow:none}

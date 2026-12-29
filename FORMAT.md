@@ -56,6 +56,8 @@ PAPER = {
 | `difficulty` | `easy`, `moderate` or `hard`: how many students of this course would succeed (about 70 % or more, 40 to 70 %, below 40 %). Hard means a harder decision, not longer arithmetic. |
 | `minutes` | Time a typical student needs, from the steps they write (1 to 1.5 minutes per step, plus reading). Exam mode adds these up for its time limit. |
 | `group` | Optional. The same short name for items that must not appear together: variants of one idea, or an item that helps to answer another. |
+| `hint` | Optional. Shown on request before the answer in practice and game, never in an exam. One step to think about, not the answer. LaTeX as in the stem. |
+| `needs_taught` | Optional. `"challenge: ..."` makes the item a challenge (below). Any other text means "waiting for the author": the converter leaves the item out of the public file and lists it. The text itself is never copied. |
 | `keep_order` | `True` when the options must not be shuffled: ordered numbers, "does not exist" at the end. |
 | `figure`, `figure_alt` | Picture below the stem, and its description. |
 
@@ -70,6 +72,15 @@ All other math-mcq-studio fields (`errors`, `cheapest`, `hard_because`, `decisio
 Students draw items by topic and difficulty, so each combination needs a choice: **at least 4 different items per topic and difficulty**
 (a `group` counts once). Five topics need about 60 items. A combination may stay empty when the topic honestly has no such items: do not relabel
 an item to fill a gap. Start with one topic, let the author check it, then write the rest.
+
+## Challenges
+
+A challenge needs an idea that is not taught directly. In the paper file: `"needs_taught": "challenge: <note for the lecturer>"`, and a `hint`, which is required.
+In the quiz file this becomes `"challenge": true`. `--no-challenges` leaves them out.
+
+- Students switch them on themselves; they never appear in an exam, and their results are counted apart from topics and difficulties.
+- In game mode a hard item can be a mini-boss, and a challenge from the chosen topics can be the boss at the end. The hint is its weak point.
+- They do not count in the table of items per topic and difficulty. About 2 for each topic give every choice of topics a boss.
 
 ## Items in a bank
 

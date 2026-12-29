@@ -11,7 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Sarabun,"Noto 
 h1,h2,h3,button,.hand{font-family:Mali,Sarabun,sans-serif;font-weight:700}
 h1,h2,h3,p{margin:0}h1:focus,h2:focus{outline:none}
 button{font-size:18px;min-height:48px;padding:8px 22px;border:3px solid var(--deep);border-radius:16px;background:#fff;color:var(--deep);cursor:pointer;box-shadow:0 4px 0 var(--deep);transition:transform .08s,box-shadow .08s}
-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 0 var(--deep)}button:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+button:hover:not(:disabled){box-shadow:0 6px 0 var(--deep)}button:active:not(:disabled){transform:translateY(4px);box-shadow:none}
 button:disabled{opacity:.5;cursor:default}
 .go{background:var(--sun)}
 :focus-visible{outline:4px solid #21a9ff;outline-offset:3px}
@@ -34,3 +34,4 @@ img{max-width:100%;height:auto;background:#fff;border-radius:12px;display:block}
 .nb{white-space:nowrap}
 .title .words p{display:inline-block;margin-top:16px;font-size:18px;max-width:560px;background:#fff;border:3px solid var(--deep);border-radius:16px;padding:8px 18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
