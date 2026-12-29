@@ -4,7 +4,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2026-12-29
 
-- Students can report a problem with a question, after it is answered, and say on the results page what is hard to use. Both are anonymous and arrive in the tab "Comments" of the Sheet. They appear once the Google script is updated
+- Students can report a problem with a question, after it is answered, and say on the results page what is hard to use. Both are anonymous and arrive in the tab "Comments" of the Sheet.
 - New page for teachers at `#teacher`: every quiz with all its questions, answers and explanations, to filter, print or try. A quiz file can be opened there, checked and taken to GitHub for publishing. It replaces the preview page, whose link `#preview` now opens the home page
 - New item bank for upper secondary school: sequences and series, 85 items in 7 topics and 14 challenges with hints. Its start page says that it is not a real exam
 - The sample quizzes are no longer on the home page. Their links still work

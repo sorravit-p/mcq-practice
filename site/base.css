@@ -37,7 +37,9 @@ img{max-width:100%;height:auto;background:#fff;border-radius:12px;display:block}
 [hidden]{display:none!important}
 /* A problem with a question, and comments on the site (comment.mjs) */
 .tell{margin:22px 0 0;font-size:16px}.tell p{margin:4px 0 8px;color:var(--soft);font-size:15px;line-height:1.5}
-.tellme{border:0;background:none;box-shadow:none!important;color:var(--soft);font:400 15px/1.4 Sarabun,sans-serif;text-decoration:underline;min-height:44px;padding:4px 0;transform:none!important}
+.tellme{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;background:var(--card);box-shadow:none!important;color:var(--soft);font:400 15px/1.4 Sarabun,sans-serif;min-height:44px;padding:4px 14px;transform:none!important}
+.tellme::before{content:"";width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}.tellme[aria-expanded=true]::before{transform:translateY(-2px) rotate(45deg)}.tellme:hover{border-color:var(--soft)}
+.tellme[aria-expanded=true]{width:100%;border-radius:12px 12px 0 0;border-bottom:0}.tellme+.ask{border-radius:0 0 16px 16px}
 .ask{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:14px 16px}.ask fieldset{border:0;margin:0;padding:0}.ask legend{font-weight:700;padding:0}.ask h2{font-size:20px;line-height:1.4;margin:0}
 .ask fieldset label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.ask [type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:#7a5cf0}
 .ask textarea{display:block;width:100%;margin-top:4px;font:inherit;line-height:1.5;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;resize:vertical}.more-on{margin-top:8px}
