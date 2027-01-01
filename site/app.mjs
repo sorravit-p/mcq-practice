@@ -7,7 +7,7 @@ import * as Comment from "./comment.mjs";
 
 const T = {
   en: {
-    head: "Practise before the exam", sub: "Answer, see why an answer is wrong, and try again.", other: "ภาษาไทย",
+    head: "Practise before the exam", sub: "Answer, see why an answer is wrong, and try again.", notReal: "Everything here is for practice only. None of it is a real exam.", other: "ภาษาไทย",
     none: "No quizzes have been added yet.", q: n => `${n} question${n === 1 ? "" : "s"}`, min: n => `about ${n} min`, last: "Last score",
     open: "Open a quiz file", openSub: "Choose a .json quiz file, or drop it here. It stays on your device.",
     badFile: "This is not a quiz file that this page can read.", noQuiz: "This quiz could not be loaded. Check the link or your connection.", home: "All quizzes",
@@ -26,7 +26,7 @@ const T = {
     blank: "Not answered", redo: n => `Redo the ${n} missed`, again: "Start again", all: "Every answer is correct.", leave: "Leave", time: "Time left", answered: "answered", noQ: "not answered"
   },
   th: {
-    head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", other: "English",
+    head: "ฝึกทำข้อสอบก่อนสอบจริง", sub: "ตอบคำถาม ดูว่าผิดเพราะอะไร แล้วลองใหม่", notReal: "ทุกชุดในเว็บนี้ใช้ฝึกทำเท่านั้น ไม่ใช่ข้อสอบจริง", other: "English",
     heroLevel: (l, xp) => `เลเวล ${l} · ${xp} EXP`, challenge: "ข้อท้าทาย", withChallenges: n => `เพิ่มข้อท้าทาย (${n} ข้อ)`, challengeSub: "ข้อที่ต้องคิดต่อจากที่เรียน มีคำใบ้ให้ ไม่ออกในโหมดสอบ และเป็นบอสในโหมดเกม", hint: "คำใบ้", showHint: "ดูคำใบ้",
     pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
     level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
@@ -92,7 +92,7 @@ async function home(message = "") {
   if (mine !== visit) return;
   const u = T[lang], courses = [...new Set(list.map(q => q.course))];
   show(`${Game.poster(0, "title", [1, 9, 4, 14], `<div class="words"><h1>${u.head}</h1><p>${u.sub}</p></div>`)}
-  <div class="wrap end">${list.length ? courses.map((c, n) => `<h2>${esc(c)}</h2><div class="list">${list.filter(q => q.course === c).map((q, m) => {
+  <div class="wrap end"><p class="soft" id="not-real" style="margin-top:24px">${u.notReal}</p>${list.length ? courses.map((c, n) => `<h2>${esc(c)}</h2><div class="list">${list.filter(q => q.course === c).map((q, m) => {
     const last = store.get("last:" + q.path), z = n % 4;
     return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5 + m, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(q.title)}</b><small>${q.bank ? u.inBank(q.count) : u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<em>${u.last} ${last.right}/${last.of}</em>` : ""}</span></a>`;
   }).join("")}</div>`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}

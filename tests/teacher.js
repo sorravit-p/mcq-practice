@@ -3,7 +3,7 @@ const { fs, assert, chromium, U, SITE, O, readQuiz } = require("./common.js");
 (async()=>{const b=await chromium.launch();const errs=[],Q=readQuiz('bank-th'),K='sample/bank-th';
 const open=async(o={})=>{const c=await b.newContext({viewport:{width:900,height:900},permissions:['clipboard-read','clipboard-write'],...o});await c.route('**/config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export const RECORD_URL=""'}));const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&!m.location().url.includes('no-such')&&errs.push(m.text()));return p};
 const wide=async(p,n)=>{const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(w<=0,n+' is too wide by '+w)};
-const p=await open();await p.goto(U);await p.waitForSelector('.quiz');assert(!(await p.content()).includes('#teacher'),'students are not sent there');
+const p=await open();await p.goto(U);await p.waitForSelector('.quiz');assert(!(await p.content()).includes('#teacher'),'students are not sent there');assert((await p.textContent('#not-real')).includes('ไม่ใช่ข้อสอบจริง'),'the home page says that nothing is a real exam');
 await p.goto(U+'#teacher');await p.waitForSelector('.banks');assert.equal(await p.locator('.banks a').count(),4);assert.equal(await p.locator('.banks li',{hasText:'ไม่แสดงในหน้าแรก'}).count(),1);await p.screenshot({path:O+'teacher.png',fullPage:true});
 // every question, option, feedback, hint and solution
 await p.click(`.banks a[href="#teacher/${K}"]`);await p.waitForSelector('.whole');const N=Q.items.length;
