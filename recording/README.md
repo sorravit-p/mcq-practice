@@ -30,12 +30,14 @@ before that the page shows no comment box, because an older script would drop th
 
 In the Sheet, choose **Quiz results → Update summary** (reload the Sheet if the menu is missing).
 
-- **Settings:** a start date. Only results received from that day on are counted, for example for one semester. Empty counts everything.
-- **Quizzes:** how much each quiz is used.
+- **Settings:** a start date. Only attempts begun from that day on are counted, for example for one semester. Empty counts everything.
+- **Quizzes:** how much each quiz is used. An exam whose time ran out more than 10 minutes after the student had left the page is not "finished".
 - **Questions:** from the first time each browser met a question (since the start date), in practice, exam or game: how many were right at first, and the most common wrong answer with what it means.
+  A question left blank in a submitted exam counts as not right; "left blank" gives the share. Exams from before January 2027 did not record which questions were blank,
+  so these blanks are only in the total on the tab Quizzes.
   "Likely range" says how far the share may be from the true one (95 %). A measured difficulty is given from 50 students on, and not for challenges.
 - **Answers:** one row for every answer, to export (File → Download, with this tab open). Attempt 1 is the first time a browser answered the question, over all sets;
-  0 means "I don't know". "After a hint" and "question version" are empty for results from before they were recorded. The browser numbers are new at each update, so two exports cannot be joined.
+  0 means "I don't know", and empty means left blank in a submitted exam. The date is the day the attempt began, by the clock of the student's device unless that is plainly wrong. "After a hint" and "question version" are empty for results from before they were recorded. The browser numbers are new at each update, so two exports cannot be joined.
 - **Comments:** what students reported, newest last. The question is named by its id; find it on the page for teachers (`#teacher`). Rows may be deleted. After 5000 comments no more are taken until some are deleted.
 - **Log:** every message received. One attempt can have several rows; the highest `seq` is the newest. Do not edit it.
 

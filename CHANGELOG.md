@@ -2,6 +2,12 @@
 
 Changes that a student or author would notice, newest first. Details are in the commit history.
 
+## 2027-01-01
+
+- Sheet: questions left blank in a submitted exam count as not right, and have their own column
+- Sheet: an exam that ran out of time long after the student had left no longer counts as finished
+- Sheet: answers and the start date go by the day an attempt began, not the day it arrived
+
 ## 2026-12-29
 
 - Students can report a problem with a question, after it is answered, and say on the results page what is hard to use. Both are anonymous and arrive in the tab "Comments" of the Sheet.

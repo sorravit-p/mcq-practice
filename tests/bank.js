@@ -15,7 +15,7 @@ await tick(p,'ปริพันธ์');assert.deepEqual(await sizes(p),[5,10])
 await p.reload();await p.waitForSelector('#found');assert.equal(await p.inputValue('[name=size]:checked'),'5');assert(!await p.isChecked('[value=easy]'));
 const say=+(await p.textContent('#limit')).match(/\d+/)[0];await p.click('#e');const c=await p.textContent('.clock');assert(+c.split(':')[0]===say||+c.split(':')[0]===say-1,c+' '+say);assert.equal(await p.locator('.nav button').count(),5);
 await p.click('.opt >> nth=0');await p.click('#leave');await p.click('#resume');for(let i=0;i<4;i++)await p.click('#next');await p.click('#fin');await p.click('dialog button[value=y]');await p.waitForTimeout(100);
-const d=bodies.at(-1),info=id=>Q.items.find(i=>i.id===id);assert.equal(d.of,5);assert.equal(d.answers.length,1);assert(info(d.answers[0][0]).difficulty!=='easy');
+const d=bodies.at(-1),info=id=>Q.items.find(i=>i.id===id);assert.equal(d.of,5);assert.equal(d.answers.length,5,'blanks are sent too');assert.equal(d.answers.filter(a=>a[2].length).length,1);assert(info(d.answers[0][0]).difficulty!=='easy');
 const run=await p.evaluate(()=>JSON.parse(localStorage['mcqp:run:sample/bank-th']));assert(run.order.every(i=>['อนุพันธ์','ปริพันธ์'].includes(Q.items[i].topic)&&Q.items[i].difficulty!=='easy'));assert.equal(run.redo,false);await p.screenshot({path:O+'c3.png'});
 await p.click('#redo');assert.equal(await p.evaluate(()=>JSON.parse(localStorage['mcqp:run:sample/bank-th']).redo),true);await p.click('#leave');
 assert((await p.textContent('#found')).includes('ยังไม่เคยทำ 1 ข้อ'),await p.textContent('#found'));
