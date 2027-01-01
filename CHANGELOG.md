@@ -4,6 +4,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2027-01-01
 
+- New item bank: MAT67-101 Calculus 1, 120 items in 8 topics and 16 challenges with hints. Its start page says that it is not a real exam
 - Sheet: questions left blank in a submitted exam count as not right, and have their own column
 - Sheet: an exam that ran out of time long after the student had left no longer counts as finished
 - Sheet: answers and the start date go by the day an attempt began, not the day it arrived
