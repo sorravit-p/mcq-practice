@@ -32,4 +32,21 @@ sheets.Log.rows[1][0]=new Date('2026-01-05');sheets.Log.rows[2][0]=new Date('202
 assert.equal(St.cells.B3,1);assert.equal(sheets.Quizzes.rows[1][3],1);assert.equal(Q()[5],1);
 for(const x of ['1 June',new Date('2569-06-01'),new Date(Date.now()+864e5)]){St.cells.B1=x;assert.throws(()=>g.updateSummary(),/Settings, B1/)}
 St.cells.B1='';g.updateSummary();assert.equal(St.cells.B3,3);console.log(sheets.Quizzes.rows.map(r=>r.join(' | ')).join('\n'));
+// exams: blanks are sent on submission; time that runs out long after leaving is not "finished", a short sleep is
+const exam=async away=>{const e=await ctx();await e.goto(U+'#sample/calculus-long-th');await e.click('#e');await pick(e,0);
+ await e.click('#leave');await e.waitForTimeout(100);const before=bodies.length;
+ await e.evaluate(ms=>{const k='mcqp:run:sample/calculus-long-th',s=JSON.parse(localStorage[k]);s.deadline=Date.now()-1000;s.left=s.deadline-ms;localStorage[k]=JSON.stringify(s)},away);
+ await e.reload();await e.click('#resume');await e.waitForSelector('.score');await e.waitForTimeout(150);return bodies.slice(before).map(x=>JSON.parse(x))};
+assert.equal((await exam(20*60000)).length,0,'given up: nothing new to send');
+const slept=await exam(5*60000);assert.equal(slept.length,1);assert.equal(slept[0].done,true);assert.equal(slept[0].answers.length,20);assert.deepEqual(slept[0].answers[1].slice(2),[[],0]);
+sheets.Log.rows.splice(1);const E=(attempt,more)=>assert.equal(post(JSON.stringify({...slept[0],attempt,...more})),'ok');
+const k1=slept[0].answers[0][1];E('aaaaaaaaaaaa',{of:3,answers:[['q1',k1,[k1],0],['q2',1,[],0],['q3',1,[],1]],extra:[['',0],['',0],['',0]]});
+// it began yesterday evening and arrived today, twice; another device has a wrong clock
+const L=sheets.Log.rows,day=x=>new Date(x).toDateString(),back=new Date('2026-06-01T23:50:00');L[1][1]=back;L[1][0]=new Date('2026-06-02T09:00:00');L.push([...L[1]]);L[2][0]=new Date('2026-06-03T09:00:00');
+E('bbbbbbbbbbbb',{who:'bbbbbbbbbbbb',of:3,answers:[['q1',k1,[k1],0]],extra:[['',0]]});L[3][1]=new Date('2020-01-01');
+g.updateSummary();const by=id=>sheets.Questions.rows.find(r=>r[3]===id),AA=sheets.Answers.rows;
+assert.deepEqual([by('q2')[5],by('q2')[6],by('q2')[7],by('q2')[16]],[1,'0%','0%','100%']);assert.deepEqual([by('q3')[7],by('q3')[16]],['100%','0%']);
+assert.equal(sheets.Quizzes.rows[1][11],3,'1 known blank, 2 from an old page');
+assert.equal(AA.find(r=>r[1]==='q2')[3],'');assert.equal(AA.find(r=>r[1]==='q3')[3],0);assert.equal(day(AA.find(r=>r[1]==='q2')[8]),day(back));assert(AA.filter(r=>r[1]==='q1').some(r=>day(r[8])===day(L[3][0])));
+St.cells.B1=new Date('2026-06-02');g.updateSummary();assert.equal(St.cells.B3,1,'the start date goes by the beginning');St.cells.B1='';
 console.log('errors',errs);assert(!errs.length);await b.close();console.log('OK')})().catch(e=>{console.error(e);process.exit(1)})

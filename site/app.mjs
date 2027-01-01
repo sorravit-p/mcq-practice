@@ -280,7 +280,7 @@ function report() {
   send(quiz, S);
   store.set(runKey(), S);
 }
-function pause() { if (S && since !== null) { save(); since = null; report(); } }
+function pause() { if (S && since !== null) { S.left = Date.now(); save(); since = null; report(); } }
 
 /* Experience is kept for each quiz as item id -> points, so a question never gives more than its full points; a better result later adds the difference. The level adds up all quizzes;
    a file on the page for teachers counts alone. It stays on this device. */
@@ -341,6 +341,7 @@ function question(keepScroll = false) {
   const i = S.order[S.pos], it = quiz.items[i], a = S.ans[i], exam = S.mode === "exam", key = keyOf(i), last = S.pos === S.order.length - 1;
   const lastTry = a.tries.at(-1), end = !exam && closed(i);
   picked = null;
+  delete S.left;
   since ??= Date.now();
   const opts = options(i, k => exam ? ["", "", false, k === a.tries[0]]
     : k === key && end ? ["good", t.correct, true, false] : a.tries.includes(k) ? ["bad", t.triedTag, true, false] : ["", "", end, false]);
@@ -402,6 +403,8 @@ function ask() {
 
 /* Results */
 function finish(late = false) {
+  // Time ran out more than 10 minutes after the page was left: the student gave up, and the record says so. A phone may sleep for a while during work on paper.
+  if (late && S.left && S.deadline - S.left > 600000) S.away = true;
   S.done = true; S.finished = Date.now(); save(); since = null; report();
   const { right, of } = score(), exam = S.mode === "exam", extra = S.order.filter(isExtra), apart = extra.length > 0 && extra.length < S.order.length;
   if (!S.redo) store.set("last:" + quiz.key, { right, of });
@@ -432,7 +435,7 @@ function finish(late = false) {
 }
 
 addEventListener("hashchange", () => { pause(); route(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else if (S && !S.done) since = Date.now(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else if (S && !S.done) { since = Date.now(); if (!S.deadline || since < S.deadline) delete S.left; } });
 addEventListener("pagehide", pause);
 flush();
 route();

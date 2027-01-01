@@ -29,20 +29,23 @@ export function flush() {
 
 export function send(quiz, S) {
   if (!recording) return;
-  const met = S.order.filter(i => S.ans[i].tries.length || S.ans[i].shown);
+  // An exam that ran out of time long after the student had left is sent as not finished.
+  const done = S.done && !S.away;
+  // A submitted exam also sends its blank questions, as [id, correct, [], 0].
+  const met = S.order.filter(i => S.ans[i].tries.length || S.ans[i].shown || done && S.mode === "exam");
   const answers = met.map(i => {
     const it = quiz.items[i], a = S.ans[i];
     // Options are numbered from 1 in the order of the quiz file, also when they were shuffled on screen.
     // 0 stands for "I don't know" in game mode, where the question comes back later.
     return [it.id, it.options.findIndex(o => o.correct) + 1, a.tries.map(k => k + 1), a.shown ? 1 : 0];
   });
-  if (!answers.length && !S.done) return;
-  const state = JSON.stringify([answers, S.done]);
+  if (!answers.length && !done) return;
+  const state = JSON.stringify([answers, done]);
   if (S.sent === state) return;
   S.sent = state; S.seq = (S.seq || 0) + 1;
   keep({ ...load(), [S.id]: {
     v: 1, who: browserCode(), attempt: S.id, seq: S.seq, quiz: quiz.key, revision: quiz.revision, mode: S.redo ? "redo" : S.mode,
-    timed: !!S.deadline, started: S.started, seconds: Math.round((S.spent || 0) / 1000), done: S.done, of: S.order.length, answers,
+    timed: !!S.deadline, started: S.started, seconds: Math.round((S.spent || 0) / 1000), done, of: S.order.length, answers,
     // Beside the answers and not inside them, because a script without this field would refuse longer answers.
     // For each answer: version of the item, and before which answer the hint was opened (1 = the first, 0 = never).
     extra: met.map(i => [quiz.items[i].rev || "", Math.min(S.ans[i].hint || 0, 20)])
