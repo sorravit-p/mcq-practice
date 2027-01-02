@@ -22,8 +22,15 @@ There are two kinds of file:
    python3 tools/convert.py /path/to/paper.py --course "แคลคูลัส 1" --out quizzes/calculus-1/bank.json
    ```
 
-4. Check it with `python3 tools/build_site.py --serve` and look at http://localhost:8000.
-   The author can open the JSON file at `https://<owner>.github.io/mcq-practice/#teacher`, read every item with its answers, and try it. It stays on that device and nothing is recorded.
+4. Settle everything the converter refuses, then check that every formula can be displayed. This needs no server and prints nothing when all is well:
+
+   ```bash
+   node tools/check_math.mjs quizzes/calculus-1/bank.json
+   ```
+
+   Then give the author the converted JSON file. The author opens it at `https://<owner>.github.io/mcq-practice/#teacher`, reads every item with its answers, and tries it.
+   The file stays on that device and nothing is recorded.
+   A session that writes items does not run a local server or build a local copy of the site for preview or review.
 5. **After the author has approved the items**, put the JSON file on `main`, or use "เผยแพร่ไฟล์นี้" on that page, which leads to GitHub's editor. The site updates within a few minutes.
    Its link is `https://<owner>.github.io/mcq-practice/#calculus-1/bank`.
 6. Give the author the paper file to keep. It is the only source for later changes, and it must not be committed here.

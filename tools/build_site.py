@@ -2,7 +2,9 @@
 """Check every quiz and build the website in _site/. GitHub runs this after each push to main.
 
   python3 tools/build_site.py            # build
-  python3 tools/build_site.py --serve    # build, then open http://localhost:8000
+  python3 tools/build_site.py --serve    # build, then open http://localhost:8000; only for work on the site's own code
+
+To preview a quiz file, open it on the website's teacher page instead: see FORMAT.md, step 4.
 """
 import json, shutil, subprocess, sys
 from pathlib import Path
