@@ -2,6 +2,7 @@
 
 For the person or Claude session that writes the items. **This repository is public.** Only the converted quiz file belongs here.
 It shows everyone the answers and feedback, so never use items that a real exam will use.
+The home page says that nothing here is a real exam. Do not repeat this in the `title` or `header`.
 
 There are two kinds of file:
 
