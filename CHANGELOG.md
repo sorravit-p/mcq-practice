@@ -2,6 +2,10 @@
 
 Changes that a student or author would notice, newest first. Details are in the commit history.
 
+## 2027-01-02
+
+- New item bank: MAT67-100 Mathematics for Science and Technology, 49 items in 5 topics and 2 challenges with hints
+
 ## 2027-01-01
 
 - The home page says once that nothing here is a real exam. The titles and instructions of the banks no longer repeat it
