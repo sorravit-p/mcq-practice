@@ -4,12 +4,14 @@ const Q=readQuiz('bank-th');
 (async()=>{const b=await chromium.launch();const errs=[],bodies=[];
 const open=async o=>{const c=await b.newContext({viewport:{width:1000,height:900},reducedMotion:'reduce',...o});await c.route('**/config.mjs',r=>r.fulfill({contentType:'text/javascript',body:`export const RECORD_URL="${X}"`}));await c.route(X,r=>{bodies.push(JSON.parse(r.request().postData()));assert.equal(post(r.request().postData()),'ok');r.fulfill({body:'ok'})});const p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));await p.goto(U+'#sample/bank-th');await p.waitForSelector('#found');await p.evaluate(()=>document.fonts.ready);return p};
 const wide=async(p,n)=>{const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(w>0)console.log('OVER',n,w)};
-const tick=(p,v)=>p.locator(`.chip:has(input[value="${v}"])`).click();
+// Topics are folded away at first
+const tick=async(p,v)=>{const e=p.locator(`.chip:has(input[value="${v}"])`);if(!await e.isVisible())await p.click('#topics summary');await e.click()};
 const sizes=p=>p.$$eval('[name=size]',e=>e.map(x=>+x.value));const dis=(p,s)=>p.isDisabled(s);
 const p=await open();await p.screenshot({path:O+'c1.png',fullPage:true});assert.deepEqual(await sizes(p),[5,10,20]);assert.equal(await p.inputValue('[name=size]:checked'),'10');
+assert((await p.textContent('#topics summary')).includes(`ทั้งหมด ${Q.topics.length} หัวข้อ`));assert(!await p.isVisible('[name=topic] + span'),'topics are folded');
 // nothing chosen
-for(const x of Q.topics)await tick(p,x);assert(await dis(p,'#p')&&await dis(p,'#e')&&await dis(p,'#g'));assert((await p.textContent('#found')).includes('อย่างน้อย'));await p.screenshot({path:O+'c2.png'});
-await tick(p,'อนุพันธ์');assert(await dis(p,'[value=hard]'),'no hard items in derivatives');assert.deepEqual(await sizes(p),[4]);assert(!await dis(p,'#p'));
+for(const x of Q.topics)await tick(p,x);assert(await dis(p,'#p')&&await dis(p,'#e')&&await dis(p,'#g'));assert((await p.textContent('#found')).includes('อย่างน้อย'));assert(await p.$('#topics.none'),'no topic: the line no longer looks chosen');await p.screenshot({path:O+'c2.png'});
+await tick(p,'อนุพันธ์');assert((await p.textContent('#topics summary')).includes(`เลือก 1 จาก ${Q.topics.length}`));assert(await dis(p,'[value=hard]'),'no hard items in derivatives');assert.deepEqual(await sizes(p),[4]);assert(!await dis(p,'#p'));
 await tick(p,'ปริพันธ์');assert.deepEqual(await sizes(p),[5,10]);await tick(p,'easy');assert.deepEqual(await sizes(p),[5,6]);await tick(p,'5');
 // remembered after reload; exam has the summed time
 await p.reload();await p.waitForSelector('#found');assert.equal(await p.inputValue('[name=size]:checked'),'5');assert(!await p.isChecked('[value=easy]'));
@@ -22,7 +24,7 @@ assert((await p.textContent('#found')).includes('ยังไม่เคยท�
 // practice: the one new item is in the next set
 await p.click('#p');const r2=await p.evaluate(()=>JSON.parse(localStorage['mcqp:run:sample/bank-th']));const fresh=Q.items.findIndex((it,i)=>['อนุพันธ์','ปริพันธ์'].includes(it.topic)&&it.difficulty!=='easy'&&!run.order.includes(i));assert(r2.order.includes(fresh));
 // game on a phone, dark, with a difficulty; play again draws a new set
-const m=await open({viewport:{width:360,height:740},colorScheme:'dark'});await wide(m,'start');await m.screenshot({path:O+'c4.png',fullPage:true});await tick(m,'easy');await tick(m,'moderate');await m.click('#g');assert(!await m.$('#five'));assert((await m.textContent('#all')).includes('3'));await m.click('#all');
+const m=await open({viewport:{width:360,height:740},colorScheme:'dark'});await wide(m,'start');{const y=(await m.locator('#p').boundingBox()).y+await m.evaluate(()=>scrollY);assert(y<1000,'the first start button is near the top on a phone: '+y)}await m.screenshot({path:O+'c4.png',fullPage:true});await tick(m,'easy');await tick(m,'moderate');await m.click('#g');assert(!await m.$('#five'));assert((await m.textContent('#all')).includes('3'));await m.click('#all');
 let n=0;while(await m.$('.opt')&&n++<9){const i=await m.evaluate(()=>JSON.parse(localStorage['mcqp:game:sample/bank-th']).queue[0]);assert.equal(Q.items[i].difficulty,'hard');await m.click(`.opt[data-k="${Q.items[i].options.findIndex(o=>o.correct)}"]`);await m.click('#next')}
 assert.equal(await m.textContent('.wrap h2'),'บอสปรากฏตัว!');await m.click('#later');assert.equal(await m.textContent('.big'),'3/3');assert(!await m.$('#bossline'));await m.click('#more');await m.waitForSelector('.opt');await m.click('#quit');await m.waitForSelector('#found');await m.goto(U+'#');await m.waitForSelector('.quiz');assert((await m.textContent('#app')).includes('มี 22 ข้อให้เลือก'));
 // missed items: right after the exam and the redo, nothing but a right first answer in a new set clears a miss
