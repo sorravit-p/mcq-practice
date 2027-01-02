@@ -4,6 +4,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2027-01-02
 
+- New item bank for upper secondary school: A-Level Applied Mathematics 1, 110 items in 8 topics and 8 challenges with hints
 - New item bank: MAT67-100 Mathematics for Science and Technology, 49 items in 5 topics and 2 challenges with hints
 
 ## 2027-01-01
