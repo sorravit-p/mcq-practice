@@ -10,7 +10,7 @@ const sizes=p=>p.$$eval('[name=size]',e=>e.map(x=>+x.value));const dis=(p,s)=>p.
 const p=await open();await p.screenshot({path:O+'c1.png',fullPage:true});assert.deepEqual(await sizes(p),[5,10,20]);assert.equal(await p.inputValue('[name=size]:checked'),'10');
 assert((await p.textContent('#topics summary')).includes(`ทั้งหมด ${Q.topics.length} หัวข้อ`));assert(!await p.isVisible('[name=topic] + span'),'topics are folded');
 // nothing chosen
-for(const x of Q.topics)await tick(p,x);assert(await dis(p,'#p')&&await dis(p,'#e')&&await dis(p,'#g'));assert((await p.textContent('#found')).includes('อย่างน้อย'));await p.screenshot({path:O+'c2.png'});
+for(const x of Q.topics)await tick(p,x);assert(await dis(p,'#p')&&await dis(p,'#e')&&await dis(p,'#g'));assert((await p.textContent('#found')).includes('อย่างน้อย'));assert(await p.$('#topics.none'),'no topic: the line no longer looks chosen');await p.screenshot({path:O+'c2.png'});
 await tick(p,'อนุพันธ์');assert((await p.textContent('#topics summary')).includes(`เลือก 1 จาก ${Q.topics.length}`));assert(await dis(p,'[value=hard]'),'no hard items in derivatives');assert.deepEqual(await sizes(p),[4]);assert(!await dis(p,'#p'));
 await tick(p,'ปริพันธ์');assert.deepEqual(await sizes(p),[5,10]);await tick(p,'easy');assert.deepEqual(await sizes(p),[5,6]);await tick(p,'5');
 // remembered after reload; exam has the summed time

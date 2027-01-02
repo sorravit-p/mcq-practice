@@ -31,7 +31,7 @@ const T = {
     pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
     level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
     found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อ และหนึ่งระดับหรือข้อท้าทาย",
-    topicsOn: (n, of) => n === of ? `ทั้งหมด ${of} หัวข้อ` : `เลือก ${n} จาก ${of} หัวข้อ`, onlyMissed: n => `เฉพาะข้อที่เคยพลาด (${n} ข้อ)`, missedFound: n => `มีข้อที่เคยพลาด ${n} ข้อในหัวข้อและระดับที่เลือก`, noMissed: "ไม่มีข้อที่เคยพลาดในหัวข้อและระดับที่เลือก",
+    change: "เปลี่ยน", fold: "ย่อ", topicsOn: (n, of) => n === of ? `ทั้งหมด ${of} หัวข้อ` : `เลือก ${n} จาก ${of} หัวข้อ`, onlyMissed: n => `เฉพาะข้อที่เคยพลาด (${n} ข้อ)`, missedFound: n => `มีข้อที่เคยพลาด ${n} ข้อในหัวข้อและระดับที่เลือก`, noMissed: "ไม่มีข้อที่เคยพลาดในหัวข้อและระดับที่เลือก",
     progress: (n, of) => `ความก้าวหน้าของคุณ: ทำแล้ว ${n} จาก ${of} ข้อ`, progressSub: "แถบสีเหลืองคือข้อที่ตอบถูกตั้งแต่ครั้งแรกในการทำครั้งล่าสุด ข้อมูลนี้อยู่ในเบราว์เซอร์นี้เท่านั้น", rightOf: (r, of) => `ถูก ${r} จาก ${of}`,
     unfinished: (mode, n, of) => `${mode}: ตอบแล้ว ${n} จาก ${of} ข้อ`,
     none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
@@ -216,7 +216,7 @@ function chooser(q, u) {
   }).join("")}${extra.length ? `<p class="line"><span>${u.challenge}</span><b>${u.rightOf(beaten, extra.length)}</b></p>` : ""}<p class="soft">${u.progressSub}</p></details>` : "";
   return `${progress}<h2 class="pick-head">${u.pick}</h2><div class="pick">
     <div class="chips" id="missedbox"><label class="chip"><input type="checkbox" id="missed"${missed ? " checked" : ""}><span></span></label></div>
-    <details id="topics"${q.topics.every(x => skip.includes(x)) ? " open" : ""}><summary><span>${u.pickTopics}</span> <b></b></summary><div class="chips" role="group" aria-label="${u.pickTopics}" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></details>
+    <fieldset><legend>${u.pickTopics}</legend><details id="topics"${q.topics.every(x => skip.includes(x)) ? " open" : ""}><summary><b></b> <span class="change">${u.change}</span><span class="fold">${u.fold}</span></summary><div class="chips" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></details></fieldset>
     <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div>${extra.length ? `<div class="chips extra"><label class="chip"><input type="checkbox" id="challenge"${challenge ? " checked" : ""}><span>${u.withChallenges(extra.length)}</span></label></div><p class="soft">${u.challengeSub}</p>` : ""}</fieldset>
     <fieldset><legend>${u.pickCount}</legend><div class="chips" id="sizes"></div></fieldset>
     <p id="found" role="status"></p></div><h2 class="pick-head">${u.way}</h2>`;
@@ -228,7 +228,9 @@ function choose(q, u) {
     const c = chosen(q.key), fit = fitting(c), max = Bank.count(q, fit), offer = Bank.sizes(max), n = offered(c), old = seen(), wrong = missedOnes(c), only = c.missed && wrong > 0;
     $("#missedbox").hidden = !wrong;
     $("#missedbox span").textContent = u.onlyMissed(wrong);
-    $("#topics summary b").textContent = u.topicsOn(q.topics.filter(x => !c.skip.includes(x)).length, q.topics.length);
+    const topicsOn = q.topics.filter(x => !c.skip.includes(x)).length;
+    $("#topics summary b").textContent = u.topicsOn(topicsOn, q.topics.length);
+    $("#topics").classList.toggle("none", !topicsOn);
     // A difficulty without items in the chosen topics cannot be chosen.
     const topical = Bank.fits(q, c.skip.filter(x => !Bank.LEVELS.includes(x)));
     app.querySelectorAll("[name=level]").forEach(e => { e.disabled = topical.length > 0 && !topical.some(i => q.items[i].difficulty === e.value); });

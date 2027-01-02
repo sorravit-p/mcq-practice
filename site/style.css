@@ -29,7 +29,11 @@ p{margin:0 0 12px}p:last-child{margin-bottom:0}
 .chip input:checked+span{background:var(--sun);color:var(--deep);border:3px solid var(--edge)}.chip input[type=checkbox]:checked+span::before{content:"✓"}
 .chip input:disabled+span{background:none;color:var(--soft);border:3px dashed var(--line);opacity:.5;cursor:default}.chip input:disabled+span::before{content:none!important}
 .chip input:focus-visible+span{outline:4px solid #21a9ff;outline-offset:3px}
-.pick details{border:0;padding:0;margin:0;background:none}.pick details[open]{padding:0}.pick summary{padding:7px 14px;border:2px solid var(--line);border-radius:14px}.pick summary:hover{border-color:var(--soft)}.pick [open]>summary{margin-bottom:10px}.pick summary b{color:var(--soft);font:400 17px Sarabun,sans-serif;margin-left:6px}
+.pick details{border:0;padding:0;margin:0;background:none}.pick details[open]{padding:0}/* Looks like a chosen chip, because it stands for chosen topics; dashed when none is chosen */
+.pick summary{display:flex;align-items:center;gap:8px;padding:4px 14px;border:3px solid var(--edge);border-radius:16px;background:var(--sun);color:var(--deep)}.pick summary::-webkit-details-marker{display:none}
+.pick .none>summary{background:none;color:var(--soft);border:3px dashed var(--line)}.pick summary span{margin-left:auto;font-size:16px;text-decoration:underline;text-underline-offset:3px}.pick summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);flex:none}
+.pick [open]>summary::after{transform:translateY(3px) rotate(225deg)}.pick [open] .change,.pick :not([open])>summary .fold{display:none}
+.pick [open]>summary{margin-bottom:10px}.pick summary b{font:700 17px/1.4 Sarabun,sans-serif}
 .pick .extra{margin-top:8px}.pick fieldset .soft{margin-top:4px;font-size:15px;line-height:1.45}
 .note.intro{padding:8px 16px;margin:12px 0;font-size:16px}.note.intro h2{font-size:17px;margin:0}.intro p{margin:0 0 4px}
 .modes{background:var(--card);border:3px solid var(--edge);border-radius:20px;box-shadow:0 5px 0 var(--edge);overflow:hidden;margin:0 0 22px}
