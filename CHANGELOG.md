@@ -4,6 +4,7 @@ Changes that a student or author would notice, newest first. Details are in the 
 
 ## 2027-01-02
 
+- Shorter menus, above all on phones: one row for each quiz on the home page, two next to each other on wide screens. On the start page of a bank the topics are folded into one line, and the three modes share one card
 - New item bank: MAT67-100 Mathematics for Science and Technology, 49 items in 5 topics and 2 challenges with hints
 
 ## 2027-01-01

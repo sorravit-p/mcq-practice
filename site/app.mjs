@@ -31,7 +31,7 @@ const T = {
     pick: "เลือกข้อสอบ", way: "เลือกวิธีทำ", pickTopics: "หัวข้อ", pickLevels: "ระดับความยาก", pickCount: "จำนวนข้อ", levels: "คะแนนตามระดับความยาก",
     level: { easy: "ง่าย", moderate: "ปานกลาง", hard: "ยาก" }, inBank: n => `มี ${n} ข้อให้เลือก`, newSet: "เลือกชุดใหม่",
     found: (n, fresh) => `มีให้เลือก ${n} ข้อ ${fresh === n ? "ยังไม่เคยทำทั้งหมด" : fresh ? `ยังไม่เคยทำ ${fresh} ข้อ` : "เคยทำครบแล้ว จะเริ่มจากข้อที่ทำไว้นานที่สุด"}`, noFit: "เลือกอย่างน้อยหนึ่งหัวข้อ และหนึ่งระดับหรือข้อท้าทาย",
-    onlyMissed: n => `เฉพาะข้อที่เคยพลาด (${n} ข้อ)`, missedFound: n => `มีข้อที่เคยพลาด ${n} ข้อในหัวข้อและระดับที่เลือก`, noMissed: "ไม่มีข้อที่เคยพลาดในหัวข้อและระดับที่เลือก",
+    topicsOn: (n, of) => n === of ? `ทั้งหมด ${of} หัวข้อ` : `เลือก ${n} จาก ${of} หัวข้อ`, onlyMissed: n => `เฉพาะข้อที่เคยพลาด (${n} ข้อ)`, missedFound: n => `มีข้อที่เคยพลาด ${n} ข้อในหัวข้อและระดับที่เลือก`, noMissed: "ไม่มีข้อที่เคยพลาดในหัวข้อและระดับที่เลือก",
     progress: (n, of) => `ความก้าวหน้าของคุณ: ทำแล้ว ${n} จาก ${of} ข้อ`, progressSub: "แถบสีเหลืองคือข้อที่ตอบถูกตั้งแต่ครั้งแรกในการทำครั้งล่าสุด ข้อมูลนี้อยู่ในเบราว์เซอร์นี้เท่านั้น", rightOf: (r, of) => `ถูก ${r} จาก ${of}`,
     unfinished: (mode, n, of) => `${mode}: ตอบแล้ว ${n} จาก ${of} ข้อ`,
     none: "ยังไม่มีชุดข้อสอบ", q: n => `${n} ข้อ`, min: n => `ประมาณ ${n} นาที`, last: "คะแนนล่าสุด",
@@ -83,6 +83,12 @@ const focusHead = () => { const h = $("[tabindex='-1']"); if (h) h.focus({ preve
 const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* Home */
+/** Short names for the menus: a bank without the words "item bank", and the course without a repeated title. */
+function names(q) {
+  const title = (q.bank && q.title.replace(/^คลังข้อสอบ(ฝึกทำ)?\s*/, "")) || q.title;
+  return { title, course: q.course.endsWith(title) ? q.course.slice(0, -title.length).trim() : q.course };
+}
+const facts = (q, n, u) => [names(q).course, q.bank ? u.inBank(n) : u.q(n), q.minutes ? u.min(q.minutes) : ""].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ");
 async function home(message = "") {
   const mine = ++visit;
   quiz = S = null;
@@ -90,12 +96,12 @@ async function home(message = "") {
   let list = [], failed = false;
   try { const r = await fetch("catalogue.json", { cache: "no-cache" }); if (!r.ok) throw 0; list = await r.json(); } catch { failed = true; }
   if (mine !== visit) return;
-  const u = T[lang], courses = [...new Set(list.map(q => q.course))];
+  const u = T[lang], courses = [...new Set(list.map(q => q.course))], sorted = courses.flatMap(c => list.filter(q => q.course === c));
   show(`${Game.poster(0, "title", [1, 9, 4, 14], `<div class="words"><h1>${u.head}</h1><p>${u.sub}</p></div>`)}
-  <div class="wrap end"><p class="soft" id="not-real" style="margin-top:24px">${u.notReal}</p>${list.length ? courses.map((c, n) => `<h2>${esc(c)}</h2><div class="list">${list.filter(q => q.course === c).map((q, m) => {
-    const last = store.get("last:" + q.path), z = n % 4;
-    return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5 + m, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(q.title)}</b><small>${q.bank ? u.inBank(q.count) : u.q(q.count)}${q.minutes ? ", " + u.min(q.minutes) : ""}</small>${last ? `<em>${u.last} ${last.right}/${last.of}</em>` : ""}</span></a>`;
-  }).join("")}</div>`).join("") : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
+  <div class="wrap end"><p class="soft" id="not-real">${u.notReal}</p>${list.length ? `<div class="list">${sorted.map((q, n) => {
+    const last = store.get("last:" + q.path), z = courses.indexOf(q.course) % 4;
+    return `<a class="quiz" href="#${esc(q.path)}"><span class="face" style="--c:${Game.COLOUR[z]}">${Game.monster(n * 5, "", (z + 1) % 4)}</span><span class="say"><b lang="${esc(q.lang)}">${esc(names(q).title)}</b><small>${facts(q, q.count, u)}${last ? ` <em>${u.last} ${last.right}/${last.of}</em>` : ""}</small></span></a>`;
+  }).join("")}</div>` : `<h2>${failed ? u.noQuiz : u.none}</h2>`}
   <p class="err" role="alert" style="margin:28px 0 48px">${esc(message && u[message])}</p>
   </div>`, "MCQ practice");
 }
@@ -168,13 +174,12 @@ function start(q, key) {
   const played = store.get("game:" + key), oldGame = played && played.revision === q.revision && !played.done ? played : null;
   const z = Game.zoneOf(q, q.items.length - 1);
   show(`${Game.poster(z, "strip", [2, 7], `<div class="hud"><button id="home">${key.startsWith("file:") ? Teacher.U.back : u.home}</button></div>`)}
-    <div class="wrap end"><p class="soft" style="margin:24px 0 2px">${esc(q.course)}</p><h1 tabindex="-1" lang="${esc(q.lang)}">${esc(q.title)}</h1>
-    <p class="soft" style="margin-top:10px">${q.bank ? u.inBank(q.items.length) : u.q(q.items.length)}${q.minutes ? ", " + u.min(q.minutes) : ""}</p>
-    ${q.intro ? `<div class="note sol"><h2>${u.instructions}</h2><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
+    <div class="wrap end"><h1 class="name" tabindex="-1" lang="${esc(q.lang)}">${esc(names(q).title)}</h1><p class="soft">${facts(q, q.items.length, u)}</p>
+    ${q.intro ? `<div class="note sol intro"><h2>${u.instructions}</h2><div lang="${esc(q.lang)}">${render(q.intro)}</div></div>` : ""}
     ${old ? `<div class="row"><button class="main" id="resume">${u.resume}</button><span class="soft">${u.unfinished(old.mode === "exam" ? u.exam : u.practice, old.order.filter(i => old.ans[i].tries.length || old.ans[i].shown).length, old.order.length)}</span></div>` : ""}
-    ${q.bank ? chooser(q, u) : ""}<div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><div class="in"><h2>${u.practice}</h2><p>${u.practiceSub}</p><div class="do"><button class="${old ? "" : "main"}" id="p">${u.startP}</button></div></div></section>
-    <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><div class="in"><h2>${u.exam}</h2><p>${u.examSub}</p><div class="do">${q.bank || q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked><span id="limit">${q.bank ? "" : u.timed(q.minutes)}</span></label>` : ""}<button class="${old ? "" : "main"}" id="e">${u.startE}</button></div></div></section>
-    <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}${Game.monster(5, "happy", 3)}</div><div class="in"><h2>${u.game}</h2><p>${u.gameSub}</p>${xpTotal() ? `<p><b class="badge">${u.heroLevel(Game.levelOf(xpTotal()), xpTotal())}</b></p>` : ""}<div class="do">${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}<button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button></div></div></section></div>
+    ${q.bank ? chooser(q, u) : ""}<div class="modes"><section><div class="art" style="--c:#8ce4ee">${Game.HERO}</div><h2>${u.practice}</h2><button class="${old ? "" : "main"}" id="p">${u.startP}</button><div class="in"><p>${u.practiceSub}</p></div></section>
+    <section><div class="art" style="--c:#cdbdff">${Game.PAPER}</div><h2>${u.exam}</h2><button class="${old ? "" : "main"}" id="e">${u.startE}</button><div class="in"><p>${u.examSub}</p>${q.bank || q.minutes ? `<label class="check"><input type="checkbox" id="timed" checked><span id="limit">${q.bank ? "" : u.timed(q.minutes)}</span></label>` : ""}</div></section>
+    <section><div class="art" style="--c:#ff9f80">${Game.monster(0, "", 0)}</div><h2>${u.game}</h2><button class="${old || oldGame ? "" : "main"}" id="g">${u.startG}</button><div class="in"><p>${u.gameSub}</p>${xpTotal() ? `<p><b class="badge">${u.heroLevel(Game.levelOf(xpTotal()), xpTotal())}</b></p>` : ""}${oldGame ? `<button class="main" id="gg">${u.goG}</button>` : ""}</div></section></div>
     ${recorded() ? `<div class="share"><label class="check"><input type="checkbox" id="share"${store.get("share") === false ? "" : " checked"}>${u.share}</label><p class="soft">${u.shareSub}</p></div>` : `<p class="soft">${u.store}</p>`}</div>`, q.title);
   if (recorded()) $("#share").onchange = e => store.set("share", e.target.checked);
   on("#home", leave);
@@ -209,12 +214,12 @@ function chooser(q, u) {
     const all = plain.filter(i => i.topic === x), r = all.filter(i => f[i.id] === 1).length;
     return all.length ? `<div class="topic"><span lang="${esc(q.lang)}">${esc(x)}</span><b>${u.rightOf(r, all.length)}</b><div><i style="width:${100 * r / all.length}%"></i></div></div>` : "";
   }).join("")}${extra.length ? `<p class="line"><span>${u.challenge}</span><b>${u.rightOf(beaten, extra.length)}</b></p>` : ""}<p class="soft">${u.progressSub}</p></details>` : "";
-  return `${progress}<h2>${u.pick}</h2><div class="pick">
+  return `${progress}<h2 class="pick-head">${u.pick}</h2><div class="pick">
     <div class="chips" id="missedbox"><label class="chip"><input type="checkbox" id="missed"${missed ? " checked" : ""}><span></span></label></div>
-    <fieldset><legend>${u.pickTopics}</legend><div class="chips" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></fieldset>
-    <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div>${extra.length ? `<div class="chips" style="margin-top:10px"><label class="chip"><input type="checkbox" id="challenge"${challenge ? " checked" : ""}><span>${u.withChallenges(extra.length)}</span></label></div><p class="soft" style="margin-top:8px">${u.challengeSub}</p>` : ""}</fieldset>
+    <details id="topics"${q.topics.every(x => skip.includes(x)) ? " open" : ""}><summary><span>${u.pickTopics}</span> <b></b></summary><div class="chips" role="group" aria-label="${u.pickTopics}" lang="${esc(q.lang)}">${q.topics.map(x => chip("topic", x, x)).join("")}</div></details>
+    <fieldset><legend>${u.pickLevels}</legend><div class="chips">${Bank.LEVELS.map(x => chip("level", x, u.level[x])).join("")}</div>${extra.length ? `<div class="chips extra"><label class="chip"><input type="checkbox" id="challenge"${challenge ? " checked" : ""}><span>${u.withChallenges(extra.length)}</span></label></div><p class="soft">${u.challengeSub}</p>` : ""}</fieldset>
     <fieldset><legend>${u.pickCount}</legend><div class="chips" id="sizes"></div></fieldset>
-    <p id="found" role="status"></p></div><h2>${u.way}</h2>`;
+    <p id="found" role="status"></p></div><h2 class="pick-head">${u.way}</h2>`;
 }
 /** Connects the chooser. Returns a function that gives the drawn set. */
 function choose(q, u) {
@@ -223,6 +228,7 @@ function choose(q, u) {
     const c = chosen(q.key), fit = fitting(c), max = Bank.count(q, fit), offer = Bank.sizes(max), n = offered(c), old = seen(), wrong = missedOnes(c), only = c.missed && wrong > 0;
     $("#missedbox").hidden = !wrong;
     $("#missedbox span").textContent = u.onlyMissed(wrong);
+    $("#topics summary b").textContent = u.topicsOn(q.topics.filter(x => !c.skip.includes(x)).length, q.topics.length);
     // A difficulty without items in the chosen topics cannot be chosen.
     const topical = Bank.fits(q, c.skip.filter(x => !Bank.LEVELS.includes(x)));
     app.querySelectorAll("[name=level]").forEach(e => { e.disabled = topical.length > 0 && !topical.some(i => q.items[i].difficulty === e.value); });
